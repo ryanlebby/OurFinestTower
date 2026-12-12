@@ -1,4 +1,5 @@
 ﻿using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
@@ -89,8 +90,8 @@ public static class CastleMaker
         // The 2018 one carries a 12 by 8 by 12 box, which is most of the reason it swallows
         // everything around it.
         var box = castle.AddComponent<BoxCollider>();
-        box.center = new Vector3(0f, 1.6f, 0f);
-        box.size = new Vector3(2.4f, 3.2f, 2.4f);
+        box.center = new Vector3(0f, 2.4f, 0f);
+        box.size = new Vector3(2.4f, 4.8f, 2.4f);
 
         var hull = new GameObject("Outline");
         hull.transform.SetParent(castle.transform, false);
@@ -109,15 +110,74 @@ public static class CastleMaker
             EditorApplication.Exit(0);
     }
 
+    // The storeys, from the ground up. The 2018 castle is 8 tall and 8 wide; this one has to hold
+    // the same corner of the map while standing on one tile, so it buys its presence in height.
+    const float SkirtTop = 0.30f;    // the apron the whole thing stands on
+    const float WallTop = 1.45f;     // the walk along the curtain wall
+    const float Outer = 1.30f;
+    const float Inner = 1.05f;
+
+    /// <summary>
+    /// Puts the keep into the hand-built Level_01, where the 2018 castle stood. Generated levels
+    /// get it from the level builder; this is the one scene the builder does not write.
+    /// Run with -executeMethod CastleMaker.SwapIntoLevelOne.
+    /// </summary>
+    public static void SwapIntoLevelOne()
+    {
+        const string Scene = "Assets/Scenes/Level_01.unity";
+        var scene = EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
+
+        var old = Object.FindFirstObjectByType<PlayerBase>();
+        if (old == null)
+        {
+            Debug.LogError("[CastleMaker] Level_01 has no castle");
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+            return;
+        }
+
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Prefab_Castle_Hex.prefab");
+        var castle = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        castle.name = old.name;
+        castle.transform.SetParent(old.transform.parent, true);
+
+        // The same cell and the same facing - both castles keep their gate on local -X - but the
+        // 2018 castle's pivot sits half a tile low, where this one stands on the tile's top.
+        var stood = old.transform.position;
+        castle.transform.position = new Vector3(stood.x, 1f, stood.z);
+        castle.transform.rotation = old.transform.rotation;
+
+        castle.GetComponent<PlayerBase>().maxHealth = old.maxHealth;
+
+        var unitPath = Object.FindFirstObjectByType<UnitPath>();
+        if (unitPath != null)
+            unitPath.PlayerBase = castle.GetComponent<PlayerBase>();
+
+        var grid = Object.FindFirstObjectByType<HexGrid>();
+        foreach (var snap in castle.GetComponentsInChildren<SnapToHexGrid>(true))
+        {
+            var serialized = new SerializedObject(snap);
+            serialized.FindProperty("grid").objectReferenceValue = grid;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        Object.DestroyImmediate(old.gameObject);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+
+        Debug.Log("[CastleMaker] Level_01 now stands on the keep, at "
+                  + castle.transform.position.ToString("0.00"));
+
+        if (Application.isBatchMode)
+            EditorApplication.Exit(0);
+    }
+
     static void Build(LowPoly.Shape shape)
     {
-        // The courtyard it all stands on, a hexagon echoing the tile under it.
-        Prism(shape, Ground, 0f, 0.14f, StoneDark);
-        Prism(shape, Ground - 0.06f, 0.14f, 0.04f, Stone);
-
-        const float WallTop = 0.88f;
-        const float Outer = 1.26f;
-        const float Inner = 0.99f;
+        // A skirt at the foot, stepped twice. It reads as the rock the castle was built on and
+        // gives the walls something to rise out of; without it the walls end in mid-air.
+        Prism(shape, Ground + 0.13f, 0f, 0.16f, StoneDark);
+        Prism(shape, Ground + 0.05f, 0.16f, 0.08f, StoneDark);
+        Prism(shape, Ground - 0.04f, 0.24f, 0.06f, Stone);
 
         for (int face = 0; face < 6; face++)
         {
@@ -125,8 +185,9 @@ public static class CastleMaker
                 Gatehouse(shape, face, Inner, Outer, WallTop);
             else
             {
-                Wall(shape, face, Inner, Outer, 0.14f, WallTop, Stone);
+                Wall(shape, face, Inner, Outer, SkirtTop, WallTop, Stone);
                 Merlons(shape, face, Inner, Outer, WallTop);
+                ArrowSlit(shape, face, Outer, 0.95f);
             }
         }
 
@@ -135,49 +196,100 @@ public static class CastleMaker
         {
             // Out on the corner, so each turret stands proud of the two wall faces that meet
             // there, but not so far out that it leans over the next cell: the tile's own corners
-            // are 1.5 from the middle, and this reaches 1.46.
-            var at = Corner(Outer - 0.08f, corner);
-            float height = corner == GateFace || corner == (GateFace + 1) % 6 ? 1.42f : 1.12f;
-            shape.Column(at + Vector3.up * 0.14f, 0.28f, 0.25f, height, 6, Stone, 30f);
-            shape.Disc(at + Vector3.up * (0.14f + height), 0.25f, 6, StoneLight, 30f);
-            Crown(shape, at + Vector3.up * (0.14f + height), 0.25f, 0.15f, 6);
+            // are 1.5 from the middle, and this reaches 1.49.
+            var at = Corner(Outer - 0.09f, corner);
+            float height = corner == GateFace || corner == (GateFace + 1) % 6 ? 2.45f : 1.95f;
+            shape.Column(at + Vector3.up * SkirtTop, 0.28f, 0.25f, height, 6, Stone, 30f);
+            shape.Disc(at + Vector3.up * (SkirtTop + height), 0.25f, 6, StoneLight, 30f);
+            Crown(shape, at + Vector3.up * (SkirtTop + height), 0.25f, 0.17f, 6);
+
+            // A ring of corbels under each turret's top, which is what stops a tall tower reading
+            // as a pipe.
+            shape.Column(at + Vector3.up * (SkirtTop + height - 0.16f), 0.26f, 0.30f, 0.16f, 6, StoneLight, 30f);
         }
 
         Keep(shape);
     }
 
-    /// <summary>The tower in the middle, with its roof, its flag and a window facing the road.</summary>
+    /// <summary>A dark slit in a wall face: a window with no glass to model.</summary>
+    static void ArrowSlit(LowPoly.Shape shape, int face, float outer, float at)
+    {
+        var outward = FaceNormal(face);
+        var across = Vector3.Cross(Vector3.up, outward) * 0.05f;
+        var middle = outward * (outer * 0.867f + 0.01f) + Vector3.up * at;
+        shape.Quad(middle - across, middle - across + Vector3.up * 0.34f,
+                   middle + across + Vector3.up * 0.34f, middle + across, Roof);
+    }
+
+    /// <summary>
+    /// The tower in the middle: three storeys, each set back from the one below, with a window
+    /// over the gate on every floor and the flag on top. This is what carries the castle at map
+    /// zoom - the walls are too low to be seen from across a level, but the keep is not.
+    /// </summary>
     static void Keep(LowPoly.Shape shape)
     {
-        const float Radius = 0.66f;
-        const float Height = 2.60f;
-        var foot = Vector3.up * 0.18f;
-
-        shape.Column(foot, Radius, Radius * 0.94f, Height, 6, Stone, 30f);
-        shape.Disc(foot + Vector3.up * Height, Radius * 0.94f, 6, Roof, 30f);
-        Crown(shape, foot + Vector3.up * Height, Radius * 0.94f, 0.22f, 6);
-
-        // A band of darker stone where the keep meets the courtyard, so the two read apart.
-        shape.Column(foot, Radius + 0.04f, Radius + 0.04f, 0.16f, 6, StoneDark, 30f);
-
-        // The window over the gate: a shallow dark panel on the face the road arrives at.
+        const float Radius = 0.79f;
+        var foot = Vector3.up * (SkirtTop - 0.06f);
         var outward = FaceNormal(GateFace);
-        var across = Vector3.Cross(Vector3.up, outward) * 0.115f;
-        var sill = foot + Vector3.up * 1.42f + outward * (Radius * 0.9f);
-        shape.Quad(sill - across, sill - across + Vector3.up * 0.30f,
-                   sill + across + Vector3.up * 0.30f, sill + across, StoneDark);
-        Box(shape, sill - across * 1.5f + outward * 0.04f, sill + across * 1.5f + outward * 0.04f,
-            sill + across * 1.5f, sill - across * 1.5f, -0.07f, 0f, StoneLight);
 
-        var top = foot + Vector3.up * (Height + 0.22f);
-        shape.Column(top, 0.035f, 0.03f, 1.0f, 4, TimberDark);
+        // A plinth, then the main shaft, then a storey set back from it.
+        shape.Column(foot, Radius + 0.05f, Radius + 0.05f, 0.18f, 6, StoneDark, 30f);
 
-        var pole = top + Vector3.up * 0.98f;
+        const float ShaftTop = 3.05f;
+        shape.Column(foot, Radius, Radius * 0.95f, ShaftTop, 6, Stone, 30f);
+
+        // Pilasters up the shaft, on the three faces that are seen from the usual camera. Flat
+        // stone over three metres reads as a chimney; these break it up.
+        for (int face = 0; face < 6; face += 2)
+            Pilaster(shape, face, Radius, foot.y + 0.1f, foot.y + ShaftTop);
+
+        var ledge = foot + Vector3.up * ShaftTop;
+        shape.Column(ledge, Radius * 0.95f, Radius + 0.06f, 0.18f, 6, StoneLight, 30f);   // corbels
+        shape.Disc(ledge + Vector3.up * 0.18f, Radius + 0.06f, 6, Stone, 30f);
+
+        const float UpperTop = 1.15f;
+        var upper = ledge + Vector3.up * 0.18f;
+        shape.Column(upper, Radius * 0.72f, Radius * 0.68f, UpperTop, 6, Stone, 30f);
+        shape.Disc(upper + Vector3.up * UpperTop, Radius * 0.68f, 6, Roof, 30f);
+        Crown(shape, upper + Vector3.up * UpperTop, Radius * 0.68f, 0.26f, 6);
+
+        // Windows over the gate, one to a storey, so the eye can count the floors.
+        Window(shape, outward, foot + Vector3.up * 0.95f, Radius, 0.40f);
+        Window(shape, outward, foot + Vector3.up * 2.05f, Radius, 0.40f);
+        Window(shape, outward, upper + Vector3.up * 0.42f, Radius * 0.72f, 0.34f);
+
+        var top = upper + Vector3.up * (UpperTop + 0.26f);
+        shape.Column(top, 0.04f, 0.035f, 1.25f, 4, TimberDark);
+
+        var pole = top + Vector3.up * 1.23f;
         var wave = Vector3.Cross(Vector3.up, outward);
-        shape.Quad(pole, pole - Vector3.up * 0.3f,
-                   pole - Vector3.up * 0.34f + wave * 0.52f, pole - Vector3.up * 0.04f + wave * 0.52f, Flag);
-        shape.Quad(pole - Vector3.up * 0.04f + wave * 0.52f, pole - Vector3.up * 0.34f + wave * 0.52f,
-                   pole - Vector3.up * 0.3f, pole, Flag);
+        shape.Quad(pole, pole - Vector3.up * 0.34f,
+                   pole - Vector3.up * 0.38f + wave * 0.60f, pole - Vector3.up * 0.04f + wave * 0.60f, Flag);
+        shape.Quad(pole - Vector3.up * 0.04f + wave * 0.60f, pole - Vector3.up * 0.38f + wave * 0.60f,
+                   pole - Vector3.up * 0.34f, pole, Flag);
+    }
+
+    /// <summary>A shallow rib running up a face of the keep.</summary>
+    static void Pilaster(LowPoly.Shape shape, int face, float radius, float bottom, float top)
+    {
+        var outward = FaceNormal(face);
+        var across = Vector3.Cross(Vector3.up, outward) * 0.14f;
+        var at = outward * (radius * 0.867f);
+        var out2 = outward * 0.06f;
+
+        Box(shape, at - across, at + across, at + across + out2, at - across + out2, bottom, top, Stone);
+    }
+
+    /// <summary>A window with a sill, set on the face the road arrives at.</summary>
+    static void Window(LowPoly.Shape shape, Vector3 outward, Vector3 at, float radius, float height)
+    {
+        var across = Vector3.Cross(Vector3.up, outward) * 0.105f;
+        var sill = at + outward * (radius * 0.867f + 0.012f);
+
+        shape.Quad(sill - across, sill - across + Vector3.up * height,
+                   sill + across + Vector3.up * height, sill + across, StoneDark);
+        Box(shape, sill - across * 1.6f + outward * 0.05f, sill + across * 1.6f + outward * 0.05f,
+            sill + across * 1.6f, sill - across * 1.6f, -0.08f, 0f, StoneLight);
     }
 
     /// <summary>One straight run of curtain wall, between two corners of the hexagon.</summary>
@@ -219,28 +331,29 @@ public static class CastleMaker
 
         const float Opening = 0.33f;    // how much of the face the doorway takes, each side of centre
         float left = 0.5f - Opening, right = 0.5f + Opening;
+        const float Head = 1.15f;       // how high the doorway reaches
 
-        Box(shape, o1, Vector3.Lerp(o1, o2, left), Vector3.Lerp(i1, i2, left), i1, 0.14f, top + 0.3f, Stone);
-        Box(shape, Vector3.Lerp(o1, o2, right), o2, i2, Vector3.Lerp(i1, i2, right), 0.14f, top + 0.3f, Stone);
+        Box(shape, o1, Vector3.Lerp(o1, o2, left), Vector3.Lerp(i1, i2, left), i1, SkirtTop, top + 0.42f, Stone);
+        Box(shape, Vector3.Lerp(o1, o2, right), o2, i2, Vector3.Lerp(i1, i2, right), SkirtTop, top + 0.42f, Stone);
 
         // The wall carries straight on over the doorway, with one pale band of stone for the arch
         // so the opening has an edge instead of just stopping.
         Box(shape, Vector3.Lerp(o1, o2, left), Vector3.Lerp(o1, o2, right),
-                   Vector3.Lerp(i1, i2, right), Vector3.Lerp(i1, i2, left), 0.86f, top + 0.3f, Stone);
+                   Vector3.Lerp(i1, i2, right), Vector3.Lerp(i1, i2, left), Head + 0.08f, top + 0.42f, Stone);
         Box(shape, Vector3.Lerp(o1, o2, left), Vector3.Lerp(o1, o2, right),
-                   Vector3.Lerp(i1, i2, right), Vector3.Lerp(i1, i2, left), 0.80f, 0.86f, StoneLight);
+                   Vector3.Lerp(i1, i2, right), Vector3.Lerp(i1, i2, left), Head, Head + 0.08f, StoneLight);
 
         // The door itself, set a little inside the arch so the stone frames it.
         var d1 = Vector3.Lerp(o1, o2, left + 0.07f);
         var d2 = Vector3.Lerp(o1, o2, right - 0.07f);
         var inward = FaceNormal(face) * -0.14f;
         Box(shape, d1 + inward, d2 + inward,
-            Vector3.Lerp(i1, i2, right - 0.07f), Vector3.Lerp(i1, i2, left + 0.07f), 0.14f, 0.80f, Timber);
+            Vector3.Lerp(i1, i2, right - 0.07f), Vector3.Lerp(i1, i2, left + 0.07f), SkirtTop, Head, Timber);
 
         // Two bands of iron across the door.
         for (int band = 0; band < 2; band++)
         {
-            float y = 0.32f + band * 0.28f;
+            float y = 0.54f + band * 0.32f;
             var a = d1 + inward * 1.6f + Vector3.up * y;
             var b = d2 + inward * 1.6f + Vector3.up * y;
             shape.Quad(a, a + Vector3.up * 0.08f, b + Vector3.up * 0.08f, b, TimberDark);

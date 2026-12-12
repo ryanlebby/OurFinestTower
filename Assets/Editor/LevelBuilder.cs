@@ -70,7 +70,10 @@ public static class LevelBuilder
         var waypointCells = LevelLayout.ParseCells(layout.waypoints, null, "waypoints");
         var scene = EditorSceneManager.OpenScene(Template, OpenSceneMode.Single);
 
-        var castle = FindByPrefabName("Prefab_Castle");
+        // By its component, not its name: the template's castle has been swapped once already
+        // and may be again, and this is how the game itself finds it at runtime.
+        var standing = Object.FindFirstObjectByType<PlayerBase>();
+        var castle = standing == null ? null : standing.gameObject;
         var unitPath = Object.FindFirstObjectByType<UnitPath>();
         var grid = Object.FindFirstObjectByType<HexGrid>();
         var spawner = Object.FindFirstObjectByType<UnitSpawner>();

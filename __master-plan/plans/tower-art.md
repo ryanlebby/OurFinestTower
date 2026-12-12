@@ -1,0 +1,135 @@
+﻿# A great keep, and towers in the generated style
+
+## Start here
+- Status: phase 2 of 6 in progress
+- Next action: Build the three towers from the `LowPoly` kit in a new `TowerMaker`, keeping the part names their scripts rely on.
+- Recommended model for the next phase: Opus
+- Branch: `phased-tower-art`
+
+## Goal
+Two things the user asked for after seeing the hex castle beside the 2018 one.
+
+First, option 3 of the three offered: "Build a bigger keep from the same generator. Taller, more
+storeys, a wider skirt wall, still hexagonal and still aligned, reading as a landmark at map zoom
+while covering its own hex and maybe one ring." It becomes the castle for every level, including
+the hand-built `Level_01`, which the user chose over keeping the 2018 building there.
+
+Second: "Is it also possible to redo the existing towers in the same art style? Note that it is
+important that they and their projectiles be animated." So the Ballista, the Mystic and the Fire
+tower, and the arrow and dark-matter projectiles, are rebuilt from `LowPoly` parts, and they move:
+the Ballista draws and looses, the Mystic's crystals turn, the Fire tower burns, the arrow flies
+nose-first, the orb spins. Done means the three towers and both projectiles are generated assets,
+animated, wired into every level, with the smoke test green.
+
+## Progress
+- Phases done: 1 of 6
+- Steps done: 5 of 29
+
+## Phases
+
+### Phase 1: The great keep
+- Recommended model: Opus
+- Why this tier: The judgement is "does this read as a landmark", which is a design call made by looking at renders.
+- Done when: `tools/make-castle.sh` builds it, and at map zoom in `Level_01` it holds the corner the way the 2018 castle did, while its footprint still leaves the neighbouring cells free.
+- Status: done
+
+| # | Step | Status |
+|---|------|--------|
+| 1.1 | Raise the keep: more storeys, a wider skirt wall at the foot, a taller gatehouse | done |
+| 1.2 | Keep the hexagon aligned and the gate on local -X; check the footprint against the tile | done |
+| 1.3 | Render it against the 2018 castle at map zoom and close up, and iterate until it holds the corner | done |
+| 1.4 | Swap it into `Level_01` for real (the builder already puts it in generated levels) | done |
+| 1.5 | Rebuild `Level_02` and `Level_03`, run the smoke test | done |
+
+### Phase 2: The tower kit
+- Recommended model: Opus
+- Why this tier: Deciding what the three towers look like, and what has to be a separate moving part, is the design work the rest of the phases depend on.
+- Done when: `tools/make-towers.sh` writes three prefabs whose moving parts are separate child objects, and a sheet render shows all three beside the tiles.
+- Status: in progress
+
+| # | Step | Status |
+|---|------|--------|
+| 2.1 | Read what each tower's script needs by name: `ProjectileSpawnPoint`, the stand's `Rotator`, the Fire tower's particle systems | not started |
+| 2.2 | `TowerMaker`: a stone stand shared by all three, built on `LowPoly` | not started |
+| 2.3 | Ballista: stand, a turret that turns, a bow that draws, a string | not started |
+| 2.4 | Mystic: platform, a ring of crystals that turn, a focal point | not started |
+| 2.5 | Fire: a brazier with a bowl, keeping the 2018 particle systems as children | not started |
+| 2.6 | Palette mixed cool against the level's warm light, as the castle's is | not started |
+| 2.7 | Render a tower sheet and iterate on the shapes | not started |
+
+### Phase 3: Animation
+- Recommended model: Opus
+- Why this tier: Generating an AnimatorController and clips from an editor script, against a script that checks state by name, is the part most likely to go wrong in a way tests do not catch.
+- Done when: the Ballista's `anim.Play("Fire")` plays a generated clip, the Mystic's crystals turn and the Fire tower's brazier flickers, all visible in a play-mode screenshot.
+- Status: not started
+
+| # | Step | Status |
+|---|------|--------|
+| 3.1 | Generate the Ballista's "Fire" clip and controller in `TowerMaker`, with a state named `Fire` so `Ballista.cs` keeps working unchanged | not started |
+| 3.2 | An idle clip or a small runtime script for the Mystic's turning crystals | not started |
+| 3.3 | The Fire tower's brazier reacting to `IsBurning` | not started |
+| 3.4 | Check each tower's motion in a play-mode screenshot | not started |
+
+### Phase 4: Projectiles
+- Recommended model: Opus
+- Why this tier: The pooling and reuse path is subtle; a projectile that animates on its first flight and not its second would pass every test.
+- Done when: the arrow and the orb are generated meshes, both move under their own animation, and they survive being pooled and refired.
+- Status: not started
+
+| # | Step | Status |
+|---|------|--------|
+| 4.1 | Read `Arrow` and `DarkMatter` and what `ResetForReuse` has to put back | not started |
+| 4.2 | Generate the arrow: shaft, head, fletching; nose-first along its flight | not started |
+| 4.3 | Generate the orb: a spinning core, mixed cool | not started |
+| 4.4 | Make sure the motion restarts on reuse, not just on the first shot | not started |
+
+### Phase 5: Wire in and verify
+- Recommended model: Sonnet
+- Why this tier: Swapping prefab references and rerunning known commands, with the design already settled.
+- Done when: every level builds with the new towers, the smoke test is green, and the balance bot still plays the levels.
+- Status: not started
+
+| # | Step | Status |
+|---|------|--------|
+| 5.1 | Swap the three prefabs into the template's `GameManager.Prefabs_Towers` | not started |
+| 5.2 | Rebuild `Level_02` and `Level_03` | not started |
+| 5.3 | Run the smoke test | not started |
+| 5.4 | Run the balance bot on one level, to check nothing about firing changed | not started |
+
+### Phase 6: Pictures and the write-up
+- Recommended model: Sonnet
+- Why this tier: Running the renderers and reporting, with no decisions left.
+- Done when: the user has pictures of the keep, the three towers firing and both projectiles, and the plan is logged to history.
+- Status: not started
+
+| # | Step | Status |
+|---|------|--------|
+| 6.1 | Render the keep and the towers, in a level and close up | not started |
+| 6.2 | Send the pictures | not started |
+| 6.3 | Merge to `master`, log the plan to history, delete the plan file | not started |
+
+## Decisions and pivots
+- 2026-12-12: The user chose option 3 of three (keep the 2018 castle in level 1 / swap the hex castle in / build a bigger keep from the generator), so the great keep replaces the 2018 castle everywhere.
+- 2026-12-12: The towers keep their existing scripts and their contract with them - `Ballista.cs` plays a state called "Fire", `TowerStand` turns an object called `Rotator`, `Tower` fires from `ProjectileSpawnPoint` - so the new art is a prefab swap, not a rewrite of the gameplay code.
+- 2026-12-12: Animation is generated too (clips and a controller written by the editor script), not hand-authored in the editor, because the user does no editor work.
+
+## Results
+
+### Phase 1: The great keep
+Three storeys instead of one: a stepped skirt at the foot, a curtain wall at 1.45 with arrow slits,
+six corner turrets on corbels (the two by the gate taller), then the keep itself - shaft, corbel
+ledge, a storey set back on top, and the flag at 6.13. Across it is 2.62, so it still stands on its
+own tile and the neighbouring cells stay free: the builder reports a footprint of 2.7 by 3.1, where
+the 2018 castle was 8.2 by 8.2.
+
+Two things were changed after looking at renders: the pilasters up the keep were mixed in the wall's
+own stone rather than the pale one, because as light stripes they read as organ pipes; and the shaft
+was shortened and widened, because at 0.74 radius and 3.25 tall it read as a spire.
+
+`Level_01` now has it too, swapped in by `CastleMaker.SwapIntoLevelOne` and saved. That broke the
+level builder, which looked for the castle by prefab name - it now finds it by its `PlayerBase`
+component, the way the game does at runtime. Both generated levels rebuilt.
+
+Verified: 66 edit-mode tests and 22 play-mode tests pass, bot skipped, 0 failures; scene smoke test
+0 errors and 0 warnings. Not verified: how it looks in motion, and whether the keep reads well in
+the desert and ash biomes (only grass has been rendered).
