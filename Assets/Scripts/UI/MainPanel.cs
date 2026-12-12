@@ -9,8 +9,8 @@ public class MainPanel : MonoBehaviour {
     public Slider baseHPSlider;
     public static MainPanel Instance;
 
-	// Use this for initialization
-	void Start () {
+	// Awake, not Start: other scripts (PlayerBase) use Instance in their Start.
+	void Awake () {
         Instance = this;
 	}
 

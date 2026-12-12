@@ -10,8 +10,8 @@ public class GameManager : MonoBehaviour {
 
     public static GameManager Instance;
 
-	// Use this for initialization
-	void Start () {
+	// Awake, not Start: other scripts may use Instance in their Start.
+	void Awake () {
         Instance = this;
 	}
 	

@@ -32,7 +32,9 @@ The first batch-mode run took about 80 s to import and exited 0. Assembly-CSharp
 1. Batch mode: `Unity.exe -batchmode -quit -accept-apiupdate -projectPath <repo> -logFile <log>` (6000.3.11f1 is at `C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor/Unity.exe`).
 2. Fix compile errors in `Assets/Scripts` and the kept Standard Assets scripts.
 
-## Phase 3: Make it play
+## Phase 3: Make it play - DONE except step 5
+The smoke test ([SceneSmokeTest.cs](../../Assets/Tests/PlayMode/SceneSmokeTest.cs), run with `bash tools/smoke-test.sh`) found one bug: `PlayerBase.Start` used `MainPanel.Instance` before `MainPanel.Start` had set it (the order of Start calls is not guaranteed). Fixed by setting `Instance` in `Awake` in MainPanel and GameManager. After the fix: 0 errors and 0 warnings in 30 s. Screenshots show no pink materials, Fire Tower particles working, units pathing, and the HUD HP dropping as units reach the castle. The custom shaders needed no changes. The old Input Manager is still active (`activeInputHandler: 0`).
+
 1. Build Settings already lists only `hexGRidTest` (done in phase 1). Consider renaming it, for example to `Level_01`.
 2. Write a batch-mode smoke test: open `hexGRidTest`, enter play mode for about 30 s, log every error or exception, and save screenshots to review.
 3. Fix pink materials in custom shaders (`Assets/Shaders`). Stay on the Built-in Render Pipeline.
