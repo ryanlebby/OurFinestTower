@@ -18,6 +18,9 @@ public class PlaceTower : MonoBehaviour {
 
     private void Update()
     {
+        if (!GameManager.Instance.IsPlaying)
+            return;
+
         if (placeMode)
         {
             if (Input.GetMouseButtonDown(0))

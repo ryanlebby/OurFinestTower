@@ -12,6 +12,10 @@ public class MainPanel : MonoBehaviour {
 	// Awake, not Start: other scripts (PlayerBase) use Instance in their Start.
 	void Awake () {
         Instance = this;
+
+        var canvas = GetComponentInParent<Canvas>();
+        if (canvas != null)
+            GameOverPanel.Create(canvas.rootCanvas);
 	}
 
     public void SetBaseHPDisplay(int current, int max)

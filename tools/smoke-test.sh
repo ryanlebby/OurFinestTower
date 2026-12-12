@@ -19,5 +19,10 @@ echo "Unity exit code: $code (0 = passed, 2 = tests failed, other = run error)"
 if grep -q 'error CS' "$OUT/unity.log" 2>/dev/null; then
   echo "Compile errors:"; grep 'error CS' "$OUT/unity.log" | sort -u
 fi
+if [ -f "$OUT/results.xml" ]; then
+  echo "Tests:"
+  grep -o '<test-case [^>]*' "$OUT/results.xml" | sed -E 's/.* name="([^"]*)".* result="([^"]*)".*/  \2  \1/'
+  grep -A2 '<message>' "$OUT/results.xml" | grep -v '^--$' | sed 's/^/    /'
+fi
 [ -f "$OUT/summary.txt" ] && head -40 "$OUT/summary.txt"
 exit $code

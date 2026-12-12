@@ -8,33 +8,30 @@ public class PlayerBase : MonoBehaviour {
 
     private int currentHealth;
 
-	// Use this for initialization
+    public int CurrentHealth { get { return currentHealth; } }
+
 	void Start () {
         currentHealth = maxHealth;
         MainPanel.Instance.SetBaseHPDisplay(currentHealth, maxHealth);
     }
-	
-	// Update is called once per frame
-	void Update () {
-		
-	}
 
     public void TakeDamage(int damage)
-    {        
-        currentHealth -= damage;
-        Debug.Log(string.Format("Castle takes {0} damage. {1} / {2}", damage.ToString(), currentHealth.ToString(), maxHealth.ToString()));
-
+    {
         if (currentHealth <= 0)
-            KillBase();
+            return; // already destroyed
 
+        currentHealth = Mathf.Max(0, currentHealth - damage);
+        Debug.Log(string.Format("Castle takes {0} damage. {1} / {2}", damage, currentHealth, maxHealth));
         MainPanel.Instance.SetBaseHPDisplay(currentHealth, maxHealth);
+
+        if (currentHealth == 0)
+            KillBase();
     }
 
     public void KillBase()
     {
-        Debug.Log("Base Died!");
-        currentHealth = maxHealth;
-        MainPanel.Instance.SetBaseHPDisplay(currentHealth, maxHealth);
+        Debug.Log("Castle destroyed");
+        GameManager.Instance.TriggerDefeat();
     }
 
     private void OnTriggerEnter(Collider other)
