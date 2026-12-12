@@ -16,11 +16,11 @@ public class WaveDisplay : MonoBehaviour
     {
         var root = new GameObject("WaveDisplay", typeof(RectTransform));
         root.transform.SetParent(canvas.transform, false);
-        UIBuilder.Anchor(root.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(400, 90), new Vector2(0, -8));
+        UIBuilder.Anchor(root.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(300, 56), new Vector2(0, -4));
         var display = root.AddComponent<WaveDisplay>();
 
-        display.WaveLabel = UIBuilder.AddText(root.transform, "", 36, Color.white, new Vector2(0, 20), outline: true);
-        display.CountdownLabel = UIBuilder.AddText(root.transform, "", 24, new Color(1f, 0.85f, 0.4f), new Vector2(0, -18), outline: true);
+        display.WaveLabel = UIBuilder.AddText(root.transform, "", 24, Color.white, new Vector2(0, 12), outline: true);
+        display.CountdownLabel = UIBuilder.AddText(root.transform, "", 16, new Color(1f, 0.85f, 0.4f), new Vector2(0, -12), outline: true);
         return display;
     }
 

@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class DarkMatter : Projectile
@@ -60,7 +61,8 @@ public class DarkMatter : Projectile
             
             else
             {
-                foreach (var unit in GameManager.Instance.ActiveUnits)
+                // ToList: TakeDamage removes killed units from ActiveUnits.
+                foreach (var unit in GameManager.Instance.ActiveUnits.ToList())
                 {
                     if (Vector3.Distance(transform.position, unit.ProjectileContactPoint.position) <= DetonateRange)
                     {
@@ -111,7 +113,11 @@ public class DarkMatter : Projectile
 
     void OnTriggerEnter(Collider other)
     {
-        if (other.transform == TargetedUnit.transform && !IsDetonating)
+        // An unfired orb, or one whose target already died, has no target.
+        if (TargetedUnit == null || IsDetonating)
+            return;
+
+        if (other.transform == TargetedUnit.transform)
         {
             TargetedUnit.TakeDamage(AttackPower);
             TargetedUnit = null;

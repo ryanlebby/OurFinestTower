@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -6,7 +6,9 @@ using UnityEngine;
 // This will be the base class for all towers (I think).
 // Some towers might work so differently that we'll need to revise.
 public class Tower : MonoBehaviour {
-    public string name;
+    // "new": this serialized field (the tower type, e.g. "Ballista") hides Object.name on purpose.
+    // Renaming it would lose the values saved in the tower prefabs.
+    new public string name;
     public float AttackPower;
     public float AttackSpeed;
     public float Range;

@@ -71,6 +71,9 @@ public class Arrow : Projectile
 
     void OnTriggerEnter(Collider other)
     {
+        if (TargetedUnit == null)
+            return; // not fired, or the target already died
+
         if (other.transform == TargetedUnit.transform)
         {
             TargetedUnit.GetComponent<Unit>().TakeDamage(AttackPower);

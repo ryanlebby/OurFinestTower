@@ -19,10 +19,35 @@ public class GameManager : MonoBehaviour {
     /// <summary>Raised whenever State changes (for example to Defeat).</summary>
     public event Action<GameState> StateChanged;
 
+    public EconomySettings Economy { get; private set; }
+    public int Gold { get; private set; }
+
     // Awake, not Start: other scripts may use Instance in their Start.
     void Awake () {
         Instance = this;
         Time.timeScale = 1f;
+        Economy = EconomySettings.Load();
+        Gold = Economy.startingGold;
+    }
+
+    public bool CanAfford(int cost)
+    {
+        return Gold >= cost;
+    }
+
+    /// <summary>Spends gold if there is enough; returns false (and spends nothing) otherwise.</summary>
+    public bool TrySpend(int cost)
+    {
+        if (cost > Gold)
+            return false;
+        Gold -= cost;
+        return true;
+    }
+
+    public void AddGold(int amount)
+    {
+        if (amount > 0 && IsPlaying)
+            Gold += amount;
     }
 
     /// <summary>Ends the game as a loss: freezes time and notifies listeners (the game-over panel).</summary>

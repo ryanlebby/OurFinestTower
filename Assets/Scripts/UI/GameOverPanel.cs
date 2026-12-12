@@ -32,9 +32,9 @@ public class GameOverPanel : MonoBehaviour
         UIBuilder.Stretch(panel.content.GetComponent<RectTransform>());
 
         var parent = panel.content.transform;
-        panel.Title = UIBuilder.AddText(parent, "DEFEAT", 96, DefeatColor, new Vector2(0, 90));
-        panel.Subtitle = UIBuilder.AddText(parent, "The castle has fallen.", 32, Color.white, new Vector2(0, 0));
-        panel.RestartButton = UIBuilder.AddButton(parent, "Restart", new Vector2(260, 70), new Vector2(0, -100), new Color(0.25f, 0.6f, 0.25f));
+        panel.Title = UIBuilder.AddText(parent, "DEFEAT", 60, DefeatColor, new Vector2(0, 60), outline: true);
+        panel.Subtitle = UIBuilder.AddText(parent, "The castle has fallen.", 22, Color.white, new Vector2(0, 5));
+        panel.RestartButton = UIBuilder.AddButton(parent, "Restart", new Vector2(170, 46), new Vector2(0, -60), new Color(0.25f, 0.6f, 0.25f));
         panel.ButtonLabel = panel.RestartButton.GetComponentInChildren<Text>();
         panel.RestartButton.onClick.AddListener(() => GameManager.Instance.Restart());
 

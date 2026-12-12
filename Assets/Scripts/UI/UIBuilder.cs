@@ -56,7 +56,7 @@ public static class UIBuilder
         text.font = DefaultFont;
         text.text = value;
         text.fontSize = size;
-        text.fontStyle = size >= 64 ? FontStyle.Bold : FontStyle.Normal;
+        text.fontStyle = size >= 48 ? FontStyle.Bold : FontStyle.Normal;
         text.color = color;
         text.alignment = TextAnchor.MiddleCenter;
         text.raycastTarget = false;

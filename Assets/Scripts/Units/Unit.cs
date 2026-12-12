@@ -15,8 +15,13 @@ public class Unit : MonoBehaviour {
     public Image HealthBar;
 
     public float Health { get; set; }
+    public bool IsAlive { get { return Health > 0 && gameObject.activeSelf; } }
 
-    // Use this for initialization
+    // Health is set in Awake too, so a unit can be damaged in the frame it spawns.
+    void Awake () {
+        Health = MaxHealth;
+    }
+
     void Start () {
         Health = MaxHealth;
         GetComponent<Animator>().speed = MoveSpeed / BaseAnimatorSpeed;
@@ -31,19 +36,26 @@ public class Unit : MonoBehaviour {
 
     public void TakeDamage(float damage)
     {
+        if (!IsAlive)
+            return; // already killed (for example by an earlier splash hit)
+
         Health -= damage;
 
         HealthBar.fillAmount = Health / MaxHealth;
 
         if (Health <= 0)
         {
+            GameManager.Instance.AddGold(GameManager.Instance.Economy.KillReward(Name));
             Deactivate();
-        }            
+        }
     }
 
     /// <summary>The unit got to the end of its path: it hits the castle and leaves the field.</summary>
     public void ReachedEnd()
     {
+        if (!gameObject.activeSelf)
+            return;
+
         var castle = FindFirstObjectByType<PlayerBase>();
         if (castle != null)
             castle.TakeDamage(1);

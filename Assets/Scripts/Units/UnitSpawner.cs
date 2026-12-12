@@ -32,6 +32,8 @@ public class UnitSpawner : MonoBehaviour {
 
     /// <summary>Raised when a wave starts (argument: 1-based wave number).</summary>
     public event Action<int> WaveStarted;
+    /// <summary>Raised when the field is clear after a wave (argument: 1-based wave number).</summary>
+    public event Action<int> WaveCleared;
 
     public IEnumerable<string> UnitNames
     {
@@ -110,8 +112,14 @@ public class UnitSpawner : MonoBehaviour {
             while (GameManager.Instance.ActiveUnits.Count > 0)
                 yield return null;
 
+            if (WaveCleared != null)
+                WaveCleared(CurrentWave);
+
             if (!lastWave)
+            {
+                GameManager.Instance.AddGold(GameManager.Instance.Economy.waveClearBonus);
                 yield return Countdown(Waves.timeBetweenWaves);
+            }
         }
 
         GameManager.Instance.TriggerVictory();

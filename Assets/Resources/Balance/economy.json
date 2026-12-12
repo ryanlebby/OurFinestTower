@@ -1,0 +1,40 @@
+{
+    "startingGold": 150,
+    "waveClearBonus": 25,
+    "towerCosts": [
+        {
+            "name": "Ballista",
+            "amount": 50
+        },
+        {
+            "name": "Mystic",
+            "amount": 70
+        }
+    ],
+    "killRewards": [
+        {
+            "name": "HumanoidYellow",
+            "amount": 5
+        },
+        {
+            "name": "HumanoidPurple",
+            "amount": 6
+        },
+        {
+            "name": "HumanoidRed",
+            "amount": 8
+        },
+        {
+            "name": "HumanoidBlue",
+            "amount": 10
+        },
+        {
+            "name": "HumanoidBlack",
+            "amount": 20
+        },
+        {
+            "name": "HumanoidGold",
+            "amount": 60
+        }
+    ]
+}
