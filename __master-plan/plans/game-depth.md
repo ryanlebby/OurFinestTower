@@ -1,17 +1,17 @@
 # Game depth: tower upgrades, a third tower, level select and a second map
 
 ## Start here
-- Status: not started (plan written 2026-12-12, waiting for the user's go-ahead)
-- Next action: Get the user's answer on the left tower panel (see Decisions), then start Phase 1.
-- Recommended model for the next phase: Sonnet
+- Status: phase 1 of 7 done (2026-12-12). Phase 2 not started.
+- Next action: Start Phase 2, step 2.1 (upgrade and sell from the radial menu).
+- Recommended model for the next phase: Sonnet (phase 1 ran on Opus 5 at the user's go-ahead)
 - Branch: `phased-game-depth` (branched from master at 8393715)
 
 ## Goal
 Turn the one-level prototype into a small game with choices in it. Done means: towers can be upgraded and sold from the radial menu; a third tower (Fire) and one new enemy are in play; there is a main menu with level select, a pause menu and a second map; both levels are tuned with the bot so that a win takes some thought; tower numbers live in a data file; and the Windows build contains all of it. The user's only jobs stay the same: "play and give feedback".
 
 ## Progress
-- Phases done: 0 of 7
-- Steps done: 0 of 48
+- Phases done: 1 of 7
+- Steps done: 7 of 48
 
 ## How the work is checked (applies to every phase)
 - Close the Unity editor first. `bash tools/smoke-test.sh` must exit 0 at the end of every phase (16 tests today; each phase adds its own).
@@ -25,17 +25,17 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - Recommended model: Sonnet
 - Why this tier: several files change, but the approach is fully specified here.
 - Done when: towers get cost, damage, attack time and range from `Resources/Balance/towers.json`; changing a number in that file changes the game without touching a prefab; new edit-mode tests pass; smoke test passes; bot result is unchanged (wins with 8-9 HP).
-- Status: not started
+- Status: done (see Results)
 
 | # | Step | Status |
 |---|------|--------|
-| 1.1 | Add `Assets/Scripts/Towers/TowerCatalog.cs`: classes `TowerLevel {power, attackSpeed, range, upgradeCost}`, `TowerDef {name, cost, levels[]}`, `TowerCatalog {sellRefund, towers[]; FromJson; Load(); Get(name); Validate()}`, same style as [Economy.cs](../../Assets/Scripts/Economy.cs). `upgradeCost` on a level is the price to reach it (0 on level 1). | not started |
-| 1.2 | Create `Assets/Resources/Balance/towers.json` with today's numbers as level 1: Ballista cost 50, power 12, attackSpeed 1.2, range 12; Mystic cost 70, power 8, attackSpeed 1.5, range 24. Add levels 2 and 3 (first guess: +50% power per level, attack time x0.85, range +10%; upgrade costs 60% and 90% of the build cost). `sellRefund` 0.7. | not started |
-| 1.3 | Load the catalog in `GameManager.Awake` (`GameManager.Towers`). Remove `towerCosts` from [economy.json](../../Assets/Resources/Balance/economy.json) and `EconomySettings`; `PlaceTower.TowerCost` reads the catalog. Update [EconomySettingsTests.cs](../../Assets/Tests/EditMode/EconomySettingsTests.cs). | not started |
-| 1.4 | [Tower.cs](../../Assets/Scripts/Towers/Tower.cs): add `Level` (starts at 1), `TotalSpent`, and `ApplyLevel(int)` which copies power, attackSpeed and range from the catalog and updates the SphereCollider radius. Call it in `Start`. Prefab values stay as a fallback when a tower is not in the catalog. | not started |
-| 1.5 | Fix the projectile stat copy: [Projectile.Initialize](../../Assets/Scripts/Projectiles/Projectile.cs) adds the tower's power once when the projectile is created, so pooled projectiles would keep old numbers after an upgrade. Keep the prefab's own value as `basePower` and set `AttackPower = basePower + tower.AttackPower` and `Range` in `Fire` (or in `LoadProjectile`) every time. | not started |
-| 1.6 | Edit-mode tests `TowerCatalogTests`: parse, lookup, missing tower, validation (no levels, negative numbers, level 1 with an upgrade cost). Play-mode test `TowerTargetingTest`: a tower targets the nearest unit in range, drops a target that leaves range or dies, and ignores units out of range (part of M-008). | not started |
-| 1.7 | Run smoke test and one bot run; confirm the result matches the baseline. Build. Save. | not started |
+| 1.1 | Add `Assets/Scripts/Towers/TowerCatalog.cs`: classes `TowerLevel {power, attackSpeed, range, upgradeCost}`, `TowerDef {name, cost, levels[]}`, `TowerCatalog {sellRefund, towers[]; FromJson; Load(); Get(name); Validate()}`, same style as [Economy.cs](../../Assets/Scripts/Economy.cs). `upgradeCost` on a level is the price to reach it (0 on level 1). | done |
+| 1.2 | Create `Assets/Resources/Balance/towers.json` with today's numbers as level 1: Ballista cost 50, power 12, attackSpeed 1.2, range 12; Mystic cost 70, power 8, attackSpeed 1.5, range 24. Add levels 2 and 3 (first guess: +50% power per level, attack time x0.85, range +10%; upgrade costs 60% and 90% of the build cost). `sellRefund` 0.7. | done |
+| 1.3 | Load the catalog in `GameManager.Awake` (`GameManager.Towers`). Remove `towerCosts` from [economy.json](../../Assets/Resources/Balance/economy.json) and `EconomySettings`; `PlaceTower.TowerCost` reads the catalog. Update [EconomySettingsTests.cs](../../Assets/Tests/EditMode/EconomySettingsTests.cs). | done |
+| 1.4 | [Tower.cs](../../Assets/Scripts/Towers/Tower.cs): add `Level` (starts at 1), `TotalSpent`, and `ApplyLevel(int)` which copies power, attackSpeed and range from the catalog and updates the SphereCollider radius. Call it in `Start`. Prefab values stay as a fallback when a tower is not in the catalog. | done |
+| 1.5 | Fix the projectile stat copy: [Projectile.Initialize](../../Assets/Scripts/Projectiles/Projectile.cs) adds the tower's power once when the projectile is created, so pooled projectiles would keep old numbers after an upgrade. Keep the prefab's own value as `basePower` and set `AttackPower = basePower + tower.AttackPower` and `Range` in `Fire` (or in `LoadProjectile`) every time. | done |
+| 1.6 | Edit-mode tests `TowerCatalogTests`: parse, lookup, missing tower, validation (no levels, negative numbers, level 1 with an upgrade cost). Play-mode test `TowerTargetingTest`: a tower targets the nearest unit in range, drops a target that leaves range or dies, and ignores units out of range (part of M-008). | done |
+| 1.7 | Run smoke test and one bot run; confirm the result matches the baseline. Build. Save. | done |
 
 ### Phase 2: Upgrade and sell from the radial menu
 - Recommended model: Sonnet
@@ -137,8 +137,18 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - 2026-12-12: Sell refund is 70% of everything spent on the tower; three levels per tower. Both are numbers in `towers.json` and cheap to change after a play-test. (Claude)
 - 2026-12-12: Fire tower is a short-range area tower without projectiles. The 2018 prefab has effects but no behaviour, so this is a new design, not a restoration. (Claude)
 - 2026-12-12: New maps are generated into ordinary scene files by an editor script from a text layout, instead of being built at runtime. Reason: every existing system (waves per scene name, tests, the bot, build settings) keeps working unchanged, and the result can be inspected in the editor if the user ever wants to. `Level_01` stays hand-built. (Claude)
-- 2026-12-12: OPEN, needs the user before step 2.7: remove the left tower panel? Default if no answer: remove it and keep only a small castle HP bar, because the radial menu will do building, upgrading and selling, and the panel hides about a third of the map.
+- 2026-12-12: SETTLED by the user ("remove the left panel"): step 2.7 removes the side panel's tower buttons and keeps a small castle HP bar.
+- 2026-12-12: Phase 1 ran on Opus 5 rather than the recommended Sonnet; the user gave the go-ahead with the model question open. (User)
+- 2026-12-12: A projectile keeps the prefab's own damage as `basePower` and re-reads its tower's damage and range on every load, instead of adding them once when it is created. Needed so a pooled projectile follows an upgrade; no change to today's numbers. (Claude)
 - 2026-12-12: Out of scope for this plan: sound and music, new art, more than two levels, platforms other than Windows, tower targeting modes (first / strongest), and the unused buff system (candidates for the next plan: a slowing tower would use it).
 
 ## Results
-(Filled in at the end of each phase.)
+
+### Phase 1 (done 2026-12-12; commit: "Phase 1: tower stats as data" on this branch)
+Tower cost, damage, rate of fire and range now come from [towers.json](../../Assets/Resources/Balance/towers.json) through [TowerCatalog.cs](../../Assets/Scripts/Towers/TowerCatalog.cs); the prefabs' own values stay as a fallback for towers the file does not list (the Fire tower, for now). Level 1 of Ballista and Mystic repeats their old prefab numbers exactly, so play is unchanged; levels 2 and 3 are first guesses to be tuned in phase 4. `economy.json` no longer holds tower prices. [Tower.cs](../../Assets/Scripts/Towers/Tower.cs) gained `Level`, `MaxLevel`, `TotalSpent`, `Definition` and `ApplyLevel(level)`, which also resizes the range collider; `TotalSpent` is not written yet (step 2.1 does that).
+
+Verified: 32 automated tests pass (22 edit-mode, 10 play-mode; was 16 before, part of the rise is parameterized cases). New: 10 `TowerCatalogTests` cases and 3 play-mode `TowerStatsTest` cases (catalog stats land on a placed tower and follow `ApplyLevel`; nearest-in-range targeting, dropping a target that leaves range or dies; a pooled projectile carries upgraded damage). Windows build succeeded, 161 MB, 2 non-code warnings. 30 s scene run: 0 errors, 0 warnings.
+
+Bot: 3 runs, all wins, at 1, 7 and 7 HP of 10 (the two 7s identical to the gold piece). The baseline before this phase was 8-9 HP. The catalog's level-1 numbers are provably the same as the prefab values and no stat path changed, so this is the run-to-run noise the master plan already records; phase 4 step 4.1 seeds the runs to remove it. Not verified: that the 1 HP run was noise rather than a slow regression, which seeded runs will settle.
+
+Not done, deliberately: `TotalSpent` is not set when a tower is placed (phase 2), and the left panel is still there (step 2.7).

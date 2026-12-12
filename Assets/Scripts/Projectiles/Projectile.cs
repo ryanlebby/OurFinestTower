@@ -15,6 +15,17 @@ public class Projectile : MonoBehaviour {
 
     protected float tempVelocity;
 
+    /// <summary>The prefab's own damage, before the firing tower's is added.</summary>
+    protected float basePower;
+
+    /// <summary>The tower that fired it; its current stats are copied in on every load.</summary>
+    public Tower OwnerTower { get; set; }
+
+    protected virtual void Awake()
+    {
+        basePower = AttackPower;
+    }
+
     public void Start()
     {
         TargetedUnit = null;
@@ -72,7 +83,20 @@ public class Projectile : MonoBehaviour {
     public virtual void Initialize(Tower tower)
     {
         tower.LoadedProjectile = this;
-        AttackPower += tower.AttackPower;
-        Range = tower.Range;
+        OwnerTower = tower;
+        ApplyOwnerStats();
+    }
+
+    /// <summary>
+    /// Copies the firing tower's damage and range. Called every time the projectile is loaded, so a
+    /// pooled projectile follows its tower's upgrades instead of keeping the numbers it was made with.
+    /// </summary>
+    public void ApplyOwnerStats()
+    {
+        if (OwnerTower == null)
+            return;
+
+        AttackPower = basePower + OwnerTower.AttackPower;
+        Range = OwnerTower.Range;
     }
 }

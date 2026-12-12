@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -10,8 +10,9 @@ public class NamedAmount
 }
 
 /// <summary>
-/// Gold rules, loaded from Resources/Balance/economy.json: starting gold, tower costs,
+/// Gold rules, loaded from Resources/Balance/economy.json: starting gold,
 /// gold per kill (by Unit.Name) and the bonus for clearing a wave.
+/// Tower prices live in Resources/Balance/towers.json (see TowerCatalog).
 /// </summary>
 [Serializable]
 public class EconomySettings
@@ -20,7 +21,6 @@ public class EconomySettings
 
     public int startingGold = 100;
     public int waveClearBonus = 0;
-    public List<NamedAmount> towerCosts = new List<NamedAmount>();
     public List<NamedAmount> killRewards = new List<NamedAmount>();
 
     public static EconomySettings FromJson(string json)
@@ -37,11 +37,6 @@ public class EconomySettings
 
         Debug.LogWarning("No Resources/" + ResourcePath + ".json; towers are free.");
         return new EconomySettings { startingGold = 0 };
-    }
-
-    public int TowerCost(string towerName)
-    {
-        return Find(towerCosts, towerName);
     }
 
     public int KillReward(string unitName)

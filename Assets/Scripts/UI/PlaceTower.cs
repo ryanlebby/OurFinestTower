@@ -75,7 +75,7 @@ public class PlaceTower : MonoBehaviour {
 
     public static int TowerCost(string towerName)
     {
-        return GameManager.Instance.Economy.TowerCost(towerName);
+        return GameManager.Instance.Towers.Cost(towerName);
     }
 
     /// <summary>Places a tower on a free base if the player can afford it. Used by clicks and by tests.</summary>

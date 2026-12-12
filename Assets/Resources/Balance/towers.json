@@ -1,0 +1,23 @@
+{
+    "sellRefund": 0.7,
+    "towers": [
+        {
+            "name": "Ballista",
+            "cost": 50,
+            "levels": [
+                { "power": 12, "attackSpeed": 1.2, "range": 12, "upgradeCost": 0 },
+                { "power": 18, "attackSpeed": 1.0, "range": 13, "upgradeCost": 30 },
+                { "power": 27, "attackSpeed": 0.85, "range": 14, "upgradeCost": 45 }
+            ]
+        },
+        {
+            "name": "Mystic",
+            "cost": 70,
+            "levels": [
+                { "power": 8, "attackSpeed": 1.5, "range": 24, "upgradeCost": 0 },
+                { "power": 12, "attackSpeed": 1.25, "range": 26, "upgradeCost": 42 },
+                { "power": 18, "attackSpeed": 1.05, "range": 28, "upgradeCost": 63 }
+            ]
+        }
+    ]
+}

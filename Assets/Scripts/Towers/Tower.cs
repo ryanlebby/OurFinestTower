@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -15,6 +15,33 @@ public class Tower : MonoBehaviour {
     public GameObject ProjectilePrefab;
     public Transform ProjectileSpawnPoint;
     
+    /// <summary>Upgrade level, 1-based. Stats come from the catalog entry for this level.</summary>
+    public int Level { get; private set; }
+
+    /// <summary>Everything paid for this tower (build plus upgrades); selling refunds a share of it.</summary>
+    public int TotalSpent { get; set; }
+
+    /// <summary>This tower's catalog entry, or null if towers.json does not list it.</summary>
+    public TowerDef Definition
+    {
+        get
+        {
+            return GameManager.Instance == null || GameManager.Instance.Towers == null
+                ? null
+                : GameManager.Instance.Towers.Get(name);
+        }
+    }
+
+    /// <summary>The highest level this tower can reach (1 when it is not in the catalog).</summary>
+    public int MaxLevel
+    {
+        get
+        {
+            var def = Definition;
+            return def == null || def.MaxLevel < 1 ? 1 : def.MaxLevel;
+        }
+    }
+
     public Unit TargetedEnemy { get; set; }
     public Projectile LoadedProjectile { get; set; }    
     public List<Unit> UnitsInRange { get; set; }
@@ -31,9 +58,37 @@ public class Tower : MonoBehaviour {
         TargetedEnemy = null;
         LoadedProjectile = null;
 
-        var collider = this.GetComponent<SphereCollider>();
-        collider.radius = Range;
+        ApplyLevel(Level < 1 ? 1 : Level);
         StartCoroutine("WaitForAttackCooldown");
+    }
+
+    /// <summary>
+    /// Sets this tower's damage, rate of fire and range to the catalog values for the given level,
+    /// and resizes the range collider. Returns false (and changes nothing but the collider) for a
+    /// tower or level the catalog does not have, which keeps the prefab's own values working.
+    /// </summary>
+    public bool ApplyLevel(int level)
+    {
+        var def = Definition;
+        var stats = def == null ? null : def.AtLevel(level);
+
+        if (stats != null)
+        {
+            AttackPower = stats.power;
+            AttackSpeed = stats.attackSpeed;
+            Range = stats.range;
+            Level = level;
+        }
+        else if (Level < 1)
+        {
+            Level = 1;
+        }
+
+        var collider = GetComponent<SphereCollider>();
+        if (collider != null)
+            collider.radius = Range;
+
+        return stats != null;
     }
 
     // COLLISION - ENTER
@@ -109,6 +164,7 @@ public class Tower : MonoBehaviour {
             projectile = go.GetComponent<Projectile>();            
             go.SetActive(true);
             projectile.ResetForReuse();
+            projectile.ApplyOwnerStats(); // the tower may have been upgraded since this one was made
         }
 
         // If there are none available, create a new instance.

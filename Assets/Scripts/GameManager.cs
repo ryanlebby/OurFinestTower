@@ -20,6 +20,10 @@ public class GameManager : MonoBehaviour {
     public event Action<GameState> StateChanged;
 
     public EconomySettings Economy { get; private set; }
+
+    /// <summary>What towers cost and what they do (Resources/Balance/towers.json).</summary>
+    public TowerCatalog Towers { get; private set; }
+
     public int Gold { get; private set; }
 
     // Awake, not Start: other scripts may use Instance in their Start.
@@ -27,6 +31,7 @@ public class GameManager : MonoBehaviour {
         Instance = this;
         Time.timeScale = 1f;
         Economy = EconomySettings.Load();
+        Towers = TowerCatalog.Load();
         Gold = Economy.startingGold;
     }
 
