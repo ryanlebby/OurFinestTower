@@ -90,8 +90,47 @@ public class HexGrid : MonoBehaviour {
 
         var newSlot = new HexSlot(transform.position);
         AddHexSlot(newSlot);
-        Expand(newSlot);      
-    }    
+        Expand(newSlot);
+        LinkNeighbours();
+    }
+
+    /// <summary>
+    /// Joins every slot to the six around it. Expand only links a slot to the one that created
+    /// it, so a slot the growth reaches by two routes - most of them - is left with gaps in
+    /// its neighbours. Doing it once at the end leaves no gaps.
+    /// </summary>
+    private void LinkNeighbours()
+    {
+        var byCell = new Dictionary<Vector2Int, HexSlot>();
+        foreach (var slot in slots)
+            byCell[Cell(slot.Position)] = slot;
+
+        foreach (var slot in slots)
+        {
+            slot.N = At(byCell, slot.Position + offsetNorth);
+            slot.S = At(byCell, slot.Position + offsetSouth);
+            slot.NE = At(byCell, slot.Position + offsetNortheast);
+            slot.NW = At(byCell, slot.Position + offsetNorthwest);
+            slot.SE = At(byCell, slot.Position + offsetSoutheast);
+            slot.SW = At(byCell, slot.Position + offsetSouthwest);
+        }
+    }
+
+    /// <summary>Which hex a world position falls on, counted from the grid's own middle.</summary>
+    private Vector2Int Cell(Vector3 position)
+    {
+        var fromMiddle = position - transform.position;
+        return new Vector2Int(
+            Mathf.RoundToInt(fromMiddle.x / offsetNortheast.x),
+            Mathf.RoundToInt(fromMiddle.z / offsetNortheast.z));
+    }
+
+    private HexSlot At(Dictionary<Vector2Int, HexSlot> byCell, Vector3 position)
+    {
+        HexSlot found;
+        return byCell.TryGetValue(Cell(position), out found) ? found : null;
+    }
+
     private bool AddHexSlot(HexSlot newSlot)
     {
         if (!slots.Any(s => s.Position == newSlot.Position)

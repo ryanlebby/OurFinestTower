@@ -177,7 +177,41 @@ public class UnitSpawner : MonoBehaviour {
                 UnitPool.Add(unitGO);
         }
 
-        GameManager.Instance.ActiveUnits.Add(unitGO.GetComponent<Unit>());
+        var unit = unitGO.GetComponent<Unit>();
+        unit.ApplyHealthScale(CurrentHealthScale());
+        GameManager.Instance.ActiveUnits.Add(unit);
+    }
+
+    /// <summary>
+    /// How tough the enemies arriving now are, as a multiple of their prefab health.
+    /// The level's figure in levels.json is what the last wave reaches. The first half of the
+    /// level is left alone - a few level 1 towers cannot fight reinforced units and the run is
+    /// over before it starts - and the scale ramps evenly over the second half. Without it a
+    /// full board of maxed towers makes the late waves a formality, however many units they hold.
+    /// </summary>
+    public float CurrentHealthScale()
+    {
+        if (GameManager.Instance == null || GameManager.Instance.Level == null)
+            return 1f;
+
+        if (!WaveMode)
+            return 1f;
+
+        return HealthScaleFor(CurrentWave, TotalWaves, GameManager.Instance.Level.HealthScale);
+    }
+
+    /// <summary>The ramp itself, so it can be checked without playing a level.</summary>
+    public static float HealthScaleFor(int wave, int totalWaves, float full)
+    {
+        if (full <= 1f || totalWaves < 2 || wave < 1)
+            return 1f;
+
+        int plain = totalWaves / 2;              // waves up to here are as the prefabs made them
+        if (wave <= plain)
+            return 1f;
+
+        float through = (wave - plain) / (float)(totalWaves - plain);
+        return Mathf.Lerp(1f, full, through);
     }
 
     private string RandomUnitName()

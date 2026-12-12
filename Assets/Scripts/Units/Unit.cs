@@ -15,6 +15,9 @@ public class Unit : MonoBehaviour {
     public Image HealthBar;
 
     public float Health { get; set; }
+
+    // The prefab's own MaxHealth, before any level scaling; -1 until it is first needed.
+    private float prefabHealth = -1f;
     public bool IsAlive { get { return Health > 0 && gameObject.activeSelf; } }
 
     // Health is set in Awake too, so a unit can be damaged in the frame it spawns.
@@ -29,6 +32,22 @@ public class Unit : MonoBehaviour {
         if (animator != null)
             animator.speed = MoveSpeed / BaseAnimatorSpeed;
         transform.position += new Vector3(0, 1, 0) * YOffset;
+    }
+
+    /// <summary>
+    /// Scales this unit's health for the level it is fighting in. Safe to call again on a pooled
+    /// unit: the prefab's own figure is kept, so the scale never compounds.
+    /// </summary>
+    public void ApplyHealthScale(float scale)
+    {
+        if (prefabHealth < 0f)
+            prefabHealth = MaxHealth;
+
+        MaxHealth = prefabHealth * (scale > 0f ? scale : 1f);
+        Health = MaxHealth;
+
+        if (HealthBar != null)
+            HealthBar.fillAmount = 1f;
     }
 
     // Not "Reset": Unity calls a method with that name when the component is added in the editor.

@@ -12,7 +12,8 @@
             "scene": "Level_02",
             "title": "The River Bend",
             "blurb": "A longer road, two tight corners, more ground to hold.",
-            "startingGold": 170
+            "startingGold": 150,
+            "enemyHealthScale": 2.0
         }
     ]
 }

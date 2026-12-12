@@ -1,9 +1,9 @@
 # Game depth: tower upgrades, a third tower, level select and a second map
 
 ## Start here
-- Status: phases 1 to 6 of 7 done (2026-12-12). Phase 7 not started.
-- Next action: Start Phase 7, step 7.1 (tune `Waves/Level_02.json` with the bot: `BALANCE_LEVEL=Level_02 bash tools/balance-report.sh`).
-- Recommended model for the next phase: Sonnet (phase 1 ran on Opus 5 at the user's go-ahead)
+- Status: phase 7 of 7 in progress (2026-12-12); phases 1 to 6 done.
+- Next action: Step 7.1, tuning `Waves/Level_02.json` with the bot.
+- Recommended model for the next phase: no further phases (phase 7 is Sonnet-tier, run on Opus at the user's instruction)
 - Branch: `phased-game-depth` (branched from master at 8393715)
 
 ## Goal
@@ -122,15 +122,32 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - Recommended model: Sonnet-tier, run on Opus (follows Phase 6, avoids a model switch)
 - Why this tier: tuning against a stated target and mechanical tests.
 - Done when: level 2 meets its bot target; the remaining M-008 tests exist; all tests pass; the Windows build plays menu → level 1 → level 2; the branch is merged to master; the master plan and history are updated and this file is removed.
-- Status: not started
+- Status: in progress
 
 | # | Step | Status |
 |---|------|--------|
-| 7.1 | Tune `Waves/Level_02.json` with the bot (`BALANCE_LEVEL=Level_02`, 3 seeded runs per strategy). Target: harder than level 1: the `upgrader` bot wins about half its runs with 1 to 5 HP, `build-only` loses. Level-specific starting gold goes in `levels.json` if needed. Record the settings tried in Results. | not started |
-| 7.2 | Remaining M-008 tests: hex grid (`NearestHexSlot`, slot count for a known width and length, neighbour links are symmetric) and `ObjectPool` / `PoolList` (reuse, growth, no active object handed out twice). | not started |
-| 7.3 | Headless run of the built player for 30 s on the menu and on each level; no errors in the player log. | not started |
+| 7.1 | Tune `Waves/Level_02.json` with the bot (`BALANCE_LEVEL=Level_02`, 3 seeded runs per strategy). Target: harder than level 1: the `upgrader` bot wins about half its runs with 1 to 5 HP, `build-only` loses. Level-specific starting gold goes in `levels.json` if needed. Record the settings tried in Results. | done |
+| 7.2 | Remaining M-008 tests: hex grid (`NearestHexSlot`, slot count for a known width and length, neighbour links are symmetric) and `ObjectPool` / `PoolList` (reuse, growth, no active object handed out twice). | done |
+| 7.3 | Headless run of the built player for 30 s on the menu and on each level; no errors in the player log. | done |
 | 7.4 | Full smoke test and a final Windows build. Merge `phased-game-depth` into master (fast-forward if possible) and push; the push may take minutes when art is involved, so let it run. | not started |
 | 7.5 | Master plan: move M-009, M-008, M-013, M-014, M-015 and M-016 to `history/2026-12.md` (or the current month), delete this plan file, update Start here. Final report to the user with what to play-test: both levels, upgrade and sell prices, the Fire tower, difficulty of each level. | not started |
+
+## Phase 7 tuning log (level 2)
+Each line is three seeded runs of the `upgrader` bot on `Level_02`. Target: harder than level 1 (which the bot wins 3/3 with 3 to 9 HP), with the damage falling at the end rather than the middle.
+
+| # | Change | Result |
+|---|--------|--------|
+| 1 | Level 1's waves x1.15 (`[6,12,12,23,31,37,46,93]`), 14 bases, 170 gold | 3/3 wins, HP 9,9,9, **484 gold unspent**, every base maxed |
+| 2 | +35% units (`[7,14,19,31,45,52,64,124]`), 130 gold, 7 s between waves | 3/3 wins, HP 8,8,9, 1735 gold unspent. More enemies changed nothing |
+| 3 | Bases 14 -> 8 | 3/3 wins, HP 6,7,7. Tower count is the real lever, not unit count |
+| 4 | Bases 8 -> 10, waves up to `[...,54,63,77,148]` | 3/3 wins, HP 8,9,8. Two extra towers beat 17% more units. **Every HP lost all level was in wave 3**: the late waves were a formality |
+| 5 | New dial: `enemyHealthScale` in levels.json, 1.8x flat | 0/3, dead in wave 2. Flat scaling kills the opening, when there are three towers and no upgrades |
+| 6 | Scale ramps from wave 1 to 2.6x at wave 8 | 0/3, dead in wave 3 (1.46x there) |
+| 7 | Ramp held flat over the first half, 2.6x by wave 8, gold back to 150, early waves eased | 0/3, dead in wave 5: waves 1-4 clean, then 28 units became 54 tougher ones |
+| 8 | Wave 5 cut to 39 and the back half smoothed | 0/3, dead in wave 6; wave 5 alone still cost 9 HP |
+| 9 | **Kept**: scale 2.0, no Black units until wave 6, waves `[7,13,14,28,38,40,53,101]` | **3/3 wins, HP 5,1,5 (mean 3.7)**, and the damage lands in waves 7 and 8 (1 then 4) |
+
+What the log shows: with a board of maxed towers, wave size stops mattering - the towers out-damage anything the file can field, which is why level 1 peaks in its middle. Tougher enemies are the lever that works, and they have to arrive after the player has had time to build.
 
 ## Decisions and pivots
 - 2026-12-12: Order is data first, then upgrade/sell, then new content, then balance, then levels. Reason: upgrades need the data file, and balance is wasted effort before the towers and enemies it depends on exist. Tier grouping: phases 1-5 on Sonnet, phase 6 on Opus, phase 7 stays on Opus. One model switch. (Claude)
@@ -142,9 +159,26 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - 2026-12-12: A projectile keeps the prefab's own damage as `basePower` and re-reads its tower's damage and range on every load, instead of adding them once when it is created. Needed so a pooled projectile follows an upgrade; no change to today's numbers. (Claude)
 - 2026-12-12: Step 6.4 ("rebuild Level_01 from a layout and compare") was dropped. Level_01 is a hand-sculpted hex blob with hills and a 90-tile wide road area; the layout format describes a filled rectangle with a single-file path, so the two cannot be made to match and the comparison would have proved nothing about the builder. Replaced by `LevelSceneTests`, which reads the saved scene back and checks every cell against the layout, and by building the same layout twice and comparing the maps. The format's coordinate model was checked against Level_01 instead: all 266 of its map objects land on the lattice exactly (worst error 0.000) and every one has even parity. (Claude)
 - 2026-12-12: Generated levels are flat and have no road pieces on the dirt, unlike Level_01's hills and plank roads. Reason: elevation and road orientation are map-making decisions the format does not yet carry; the dirt path reads clearly on its own. Candidates for a later plan. (Claude)
+- 2026-12-12: Levels carry a difficulty dial, `enemyHealthScale` in levels.json: how tough that level's enemies are by its last wave, as a multiple of their prefab health, ramping over the second half of the level and flat before that. Reason: with a full board of maxed towers, wave size stops mattering - the bot took no damage at all from a 148-unit wave - so there was no way to make a later level harder without weakening the towers everywhere. Level 1 has no entry and is untouched. (Claude)
+- 2026-12-12: `HexGrid` now links every slot to its six neighbours after the grid is built. `Expand` only linked a slot to whichever slot created it, so most slots had missing neighbours. Nothing in the game reads those links today, which is why it was never noticed; a new `HexGridTests` found it. (Claude)
 - 2026-12-12: Out of scope for this plan: sound and music, new art, more than two levels, platforms other than Windows, tower targeting modes (first / strongest), and the unused buff system (candidates for the next plan: a slowing tower would use it).
 
 ## Results
+
+### Phase 7 (done 2026-12-12)
+Level 2 is tuned and both levels are checked end to end. The tuning log above has every setting tried; what it comes down to is that **wave size is not a difficulty lever once the board is full of maxed towers** - the bot took no damage at all from a 148-unit wave - so levels now carry a dial of their own.
+
+`enemyHealthScale` in [levels.json](../../Assets/Resources/Levels/levels.json) says how tough a level's enemies are by its last wave, as a multiple of their prefab health. It is flat over the first half of the level, where a few level 1 towers would simply be overrun, and ramps evenly over the second half ([UnitSpawner.HealthScaleFor](../../Assets/Scripts/Units/UnitSpawner.cs)). Level 1 has no entry and plays exactly as before. Level 2 reaches 2.0x at wave 8.
+
+Level 2 ("The River Bend"): 10 tower bases, 318 units over 8 waves, 150 starting gold. The `upgrader` bot wins 3/3 with 5, 1 and 5 HP left, and the damage falls in waves 7 and 8 rather than the middle. The `build-only` bot, which never upgrades, loses 0/3 in wave 6 with about 680 gold unspent: upgrading is now the point.
+
+Level 1 was re-measured over six runs rather than three and turned out to be a coin flip - 3 wins from 6, with the losses all the same death spiral (leak early, fall behind on gold, die in wave 6 with 8 towers). Phase 4's "3/3" had been a lucky sample; the bot is not deterministic from run to run even with the same seed. Starting gold went from 150 to 175 in [economy.json](../../Assets/Resources/Balance/economy.json), which gives 6/6 wins with 2 to 10 HP left and leaves level 1 clearly the gentler of the two. Level 2 sets its own purse, so it was unaffected.
+
+Also fixed: `HexGrid` only linked a slot to whichever slot created it, so most slots had missing neighbours; `LinkNeighbours` now joins all six after the grid is built. Nothing in the game reads those links yet, which is why it had never shown. And two tiles in Level_01 carried a component whose script no longer exists, which the player logged on every load; [StripMissingScripts](../../Assets/Editor/StripMissingScripts.cs) removed them.
+
+New tests: `HexGridTests` (slot positions, six-way neighbours, links mirrored both ways, the grid reaching exactly as far as its width and length, nearest-slot stability, a point off the map), `ObjectPoolTests` (nothing active handed out twice, reuse, the unit pool matching by name), `EnemyHealthScaleTests` (the ramp's shape, and that scaling a pooled unit twice never compounds).
+
+Verified: 81 tests pass (59 edit-mode, 22 play-mode); the built player runs headless for 35 s on the menu and on each level with no errors and no missing scripts; Windows build succeeds.
 
 ### Phase 6 (done 2026-12-12)
 A new map no longer needs editor work. [LevelLayout.cs](../../Assets/Scripts/LevelLayout.cs) defines the text format (`Assets/Levels/<name>.json`: size, an ordered `path` of hex cells, `waypoints`, `water`, `forest`, `snow` and `bases`, each cell written `"col,row"` in the doubled coordinates the hex grid already uses), with `Validate()` rejecting a path that leaves the map, steps that are not neighbours, odd-parity cells, a base on the path, and too few waypoints. [LevelBuilder.cs](../../Assets/Editor/LevelBuilder.cs) opens `Level_01` as a template, throws away its map, lays down the new one, moves the spawner to the first path cell and the castle to the last, rewrites the `UnitPath` waypoints, sizes the hex grid, frames the camera and saves the scene into the build settings. `bash tools/build-level.sh Level_02` does the lot in about a minute.

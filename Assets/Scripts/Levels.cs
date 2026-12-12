@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -13,6 +13,17 @@ public class LevelDef
 
     /// <summary>Gold to start this level with. 0 means "use the figure in economy.json".</summary>
     public int startingGold;
+
+    /// <summary>
+    /// How tough this level's enemies become by its last wave, as a multiple of their prefab
+    /// health; the first wave is always at 1 and the waves between ramp evenly. 0 or 1 leaves
+    /// them alone. This is the dial that makes a later level harder: once the board is full of
+    /// maxed towers, sending more units changes nothing, but tougher ones still get through.
+    /// </summary>
+    public float enemyHealthScale;
+
+    /// <summary>The health multiplier to actually use, with the unset value read as 1.</summary>
+    public float HealthScale { get { return enemyHealthScale > 0f ? enemyHealthScale : 1f; } }
 }
 
 /// <summary>The levels and their order, from Resources/Levels/levels.json.</summary>

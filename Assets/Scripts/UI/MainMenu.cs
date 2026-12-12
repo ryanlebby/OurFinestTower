@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -21,7 +21,27 @@ public class MainMenu : MonoBehaviour
 
     void Start()
     {
+        // "OurFinestTower.exe -level Level_02" starts straight on that level, so a built
+        // player can be checked without a person clicking through the menu.
+        var wanted = LevelFromCommandLine();
+        if (!string.IsNullOrEmpty(wanted))
+        {
+            UnityEngine.SceneManagement.SceneManager.LoadScene(wanted);
+            return;
+        }
+
         Build();
+    }
+
+    /// <summary>The scene named after -level on the command line, or null.</summary>
+    static string LevelFromCommandLine()
+    {
+        var args = System.Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++)
+            if (args[i] == "-level")
+                return args[i + 1];
+
+        return null;
     }
 
     /// <summary>Builds (or rebuilds) the menu. Public so a test can rebuild after changing progress.</summary>
