@@ -210,6 +210,57 @@ public static class TileSheetRenderer
             EditorApplication.Exit(0);
     }
 
+    /// <summary>
+    /// Level_01 as it stands and as it would stand with the hex castle, from the same two camera
+    /// positions, so the swap can be judged before it is made. The scene is never saved.
+    /// Run with -executeMethod TileSheetRenderer.RenderLevelOneCastle.
+    /// </summary>
+    public static void RenderLevelOneCastle()
+    {
+        Directory.CreateDirectory(Out);
+
+        foreach (var swap in new[] { false, true })
+        {
+            EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
+
+            var castle = Object.FindFirstObjectByType<PlayerBase>().gameObject;
+            var stood = castle.transform.position;
+            var faced = castle.transform.rotation;
+            Debug.Log("[TileSheet] Level_01's castle stands at " + stood.ToString("0.00")
+                      + " facing " + faced.eulerAngles.y.ToString("0.0"));
+
+            if (swap)
+            {
+                var prefab = Load(DoodadFolder + "Prefab_Castle_Hex.prefab");
+                var hex = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                // Both castles keep their gate on local -X, so the old one's facing carries over.
+                // Only the foot differs: the 2018 castle's pivot sits half a tile low.
+                hex.transform.position = new Vector3(stood.x, TileTop, stood.z);
+                hex.transform.rotation = faced;
+                Object.DestroyImmediate(castle);
+                castle = hex;
+            }
+
+            string tag = swap ? "hex" : "2018";
+
+            // The whole map, from the camera the level is played with.
+            var camera = Camera.main;
+            Shoot(camera, Out + "level01-" + tag + "-map.png", 1280, 720);
+
+            // And a close look at the castle, at the same angle.
+            camera.orthographic = true;
+            camera.orthographicSize = 5.2f;
+            camera.transform.position = castle.transform.position + Vector3.up * 0.5f
+                                        - camera.transform.rotation * Vector3.forward * 60f;
+            Shoot(camera, Out + "level01-" + tag + "-castle.png", 1100, 900);
+        }
+
+        Debug.Log("[TileSheet] rendered Level_01 with both castles");
+
+        if (Application.isBatchMode)
+            EditorApplication.Exit(0);
+    }
+
     /// <summary>What stands on the ground in each biome, and what its water looks like.</summary>
     static string[] ScatterFor(string biome)
     {
