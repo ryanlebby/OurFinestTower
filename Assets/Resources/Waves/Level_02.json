@@ -1,0 +1,204 @@
+{
+    "firstWaveDelay": 10,
+    "timeBetweenWaves": 8,
+    "waves": [
+        {
+            "groups": [
+                {
+                    "unit": "HumanoidYellow",
+                    "count": 6,
+                    "interval": 3.0
+                }
+            ]
+        },
+        {
+            "groups": [
+                {
+                    "unit": "HumanoidYellow",
+                    "count": 7,
+                    "interval": 1.5
+                },
+                {
+                    "unit": "HumanoidPurple",
+                    "count": 5,
+                    "interval": 2.0,
+                    "delay": 2
+                }
+            ]
+        },
+        {
+            "groups": [
+                {
+                    "unit": "HumanoidRed",
+                    "count": 6,
+                    "interval": 1.6
+                },
+                {
+                    "unit": "HumanoidPurple",
+                    "count": 6,
+                    "interval": 1.2,
+                    "delay": 2
+                }
+            ]
+        },
+        {
+            "groups": [
+                {
+                    "unit": "HumanoidBlue",
+                    "count": 7,
+                    "interval": 1.5
+                },
+                {
+                    "unit": "HumanoidYellow",
+                    "count": 7,
+                    "interval": 0.7,
+                    "delay": 1
+                },
+                {
+                    "unit": "HumanoidRed",
+                    "count": 7,
+                    "interval": 1.0,
+                    "delay": 1
+                },
+                {
+                    "unit": "Sphere",
+                    "count": 2,
+                    "interval": 1.5,
+                    "delay": 5
+                }
+            ]
+        },
+        {
+            "groups": [
+                {
+                    "unit": "HumanoidBlack",
+                    "count": 5,
+                    "interval": 2.5
+                },
+                {
+                    "unit": "HumanoidBlue",
+                    "count": 9,
+                    "interval": 1.0,
+                    "delay": 2
+                },
+                {
+                    "unit": "HumanoidPurple",
+                    "count": 9,
+                    "interval": 0.5,
+                    "delay": 1
+                },
+                {
+                    "unit": "HumanoidGold",
+                    "count": 2,
+                    "interval": 4.0,
+                    "delay": 2
+                },
+                {
+                    "unit": "Sphere",
+                    "count": 6,
+                    "interval": 1.0,
+                    "delay": 3
+                }
+            ]
+        },
+        {
+            "groups": [
+                {
+                    "unit": "HumanoidBlack",
+                    "count": 9,
+                    "interval": 1.6
+                },
+                {
+                    "unit": "HumanoidRed",
+                    "count": 14,
+                    "interval": 0.7,
+                    "delay": 2
+                },
+                {
+                    "unit": "Sphere",
+                    "count": 7,
+                    "interval": 0.6,
+                    "delay": 3
+                },
+                {
+                    "unit": "Sphere",
+                    "count": 7,
+                    "interval": 0.6,
+                    "delay": 12
+                }
+            ]
+        },
+        {
+            "groups": [
+                {
+                    "unit": "HumanoidGold",
+                    "count": 3,
+                    "interval": 5.0
+                },
+                {
+                    "unit": "HumanoidBlue",
+                    "count": 16,
+                    "interval": 0.7,
+                    "delay": 2
+                },
+                {
+                    "unit": "HumanoidPurple",
+                    "count": 18,
+                    "interval": 0.35,
+                    "delay": 2
+                },
+                {
+                    "unit": "Sphere",
+                    "count": 9,
+                    "interval": 0.8,
+                    "delay": 6
+                }
+            ]
+        },
+        {
+            "groups": [
+                {
+                    "unit": "HumanoidBlack",
+                    "count": 14,
+                    "interval": 1.2
+                },
+                {
+                    "unit": "HumanoidGold",
+                    "count": 6,
+                    "interval": 4.0,
+                    "delay": 2
+                },
+                {
+                    "unit": "HumanoidBlue",
+                    "count": 18,
+                    "interval": 0.5,
+                    "delay": 1
+                },
+                {
+                    "unit": "HumanoidYellow",
+                    "count": 21,
+                    "interval": 0.3,
+                    "delay": 1
+                },
+                {
+                    "unit": "HumanoidRed",
+                    "count": 16,
+                    "interval": 0.5,
+                    "delay": 3
+                },
+                {
+                    "unit": "Sphere",
+                    "count": 9,
+                    "interval": 0.4,
+                    "delay": 4
+                },
+                {
+                    "unit": "Sphere",
+                    "count": 9,
+                    "interval": 0.4,
+                    "delay": 20
+                }
+            ]
+        }
+    ]
+}

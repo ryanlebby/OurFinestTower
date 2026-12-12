@@ -1,8 +1,8 @@
 # Game depth: tower upgrades, a third tower, level select and a second map
 
 ## Start here
-- Status: phases 1 to 5 of 7 done (2026-12-12). Phase 6 not started.
-- Next action: Start Phase 6, step 6.1 (read how Level_01 is put together, then write the level builder).
+- Status: phases 1 to 6 of 7 done (2026-12-12). Phase 7 not started.
+- Next action: Start Phase 7, step 7.1 (tune `Waves/Level_02.json` with the bot: `BALANCE_LEVEL=Level_02 bash tools/balance-report.sh`).
 - Recommended model for the next phase: Sonnet (phase 1 ran on Opus 5 at the user's go-ahead)
 - Branch: `phased-game-depth` (branched from master at 8393715)
 
@@ -10,8 +10,8 @@
 Turn the one-level prototype into a small game with choices in it. Done means: towers can be upgraded and sold from the radial menu; a third tower (Fire) and one new enemy are in play; there is a main menu with level select, a pause menu and a second map; both levels are tuned with the bot so that a win takes some thought; tower numbers live in a data file; and the Windows build contains all of it. The user's only jobs stay the same: "play and give feedback".
 
 ## Progress
-- Phases done: 5 of 7
-- Steps done: 36 of 48
+- Phases done: 6 of 7
+- Steps done: 43 of 48
 
 ## How the work is checked (applies to every phase)
 - Close the Unity editor first. `bash tools/smoke-test.sh` must exit 0 at the end of every phase (16 tests today; each phase adds its own).
@@ -106,17 +106,17 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - Recommended model: Opus
 - Why this tier: the map format and scene generator are a design with trade-offs, and the generated scene has to match a hand-built 2018 scene whose structure is only partly known.
 - Done when: `bash tools/build-level.sh Level_02` creates `Assets/Scenes/Level_02.unity` from a text layout with no editor work; the scene loads, enemies walk the whole path to the castle, towers can be built on every base, and it appears in the main menu after level 1 is won; rebuilding from the same layout gives the same scene.
-- Status: not started
+- Status: done (see Results)
 
 | # | Step | Status |
 |---|------|--------|
-| 6.1 | Spike: read how `Level_01` is put together and write it down in Results: the `HexGrid` object and its folders (`Tiles`, `Decorations`, `Towers`, `Pathing`, `PlayerBases`, `Other`), grid size and tile radius, how tiles (grass 91, dirt 89, water 26, snow 12), forests (27), roads (5 straight, 3 at 60 degrees), tower bases (11), the 6 waypoints, the castle and `PlayerBase` are placed and referenced, and what `GameManager`, `UnitSpawner`, the camera and the Canvas need wired. | not started |
-| 6.2 | Decide and record the layout format. Starting proposal: `Assets/Levels/<name>.json` with `rows` (strings, one character per hex: `G` grass, `D` dirt, `W` water, `S` snow, `.` empty), `path` (ordered hex coordinates, spawn first, castle last), `bases` (hex coordinates), `decor` (hex coordinate plus `forest` or `mountain`), and camera start. Roads are derived from the path (straight or 60-degree piece, rotated to fit). | not started |
-| 6.3 | `Assets/Editor/LevelBuilder.cs`: copies a template (the non-map objects of `Level_01`: camera rig, light, Canvas, EventSystem, GameManager, UnitSpawner, TowerPlacer) into a new scene, instantiates the map prefabs with `PrefabUtility.InstantiatePrefab` under the right folders, creates waypoints and the `UnitPath`, places the castle and `PlayerBase`, wires all references, saves the scene and adds it to the build settings. `Validate` fails the build on: path leaving the map, path steps that are not neighbours, a base on the path, no castle. Add `tools/build-level.sh`. | not started |
-| 6.4 | Prove the builder on known ground: write `Assets/Levels/Level_01_check.json` describing level 1's path and bases, build it to a scratch scene, and compare with the real `Level_01` in screenshots (same road, same base positions). Fix differences, then delete the scratch scene. `Level_01` itself stays hand-built. | not started |
-| 6.5 | Design `Level_02`: a different shape from level 1, for example a longer S-shaped road with two tight corners and water in the middle, fewer bases near the castle, snow at the far end. Write `Assets/Levels/Level_02.json`, build it, add it to `levels.json`, and give it a first wave file `Waves/Level_02.json` (8 waves). | not started |
-| 6.6 | Edit-mode `LevelLayoutTests` (parsing and each validation rule). Play-mode `LevelsTest`: for every level in `levels.json`, the scene loads without errors, has a wave file, at least 6 free bases, and a unit spawned at 8x speed reaches the castle. | not started |
-| 6.7 | Top-down and normal-camera screenshots of `Level_02`; Claude reviews them and fixes what looks wrong (gaps, floating roads, bases off the tiles). Send one screenshot to the user. Smoke test, build, save. | not started |
+| 6.1 | Spike: read how `Level_01` is put together and write it down in Results: the `HexGrid` object and its folders (`Tiles`, `Decorations`, `Towers`, `Pathing`, `PlayerBases`, `Other`), grid size and tile radius, how tiles (grass 91, dirt 89, water 26, snow 12), forests (27), roads (5 straight, 3 at 60 degrees), tower bases (11), the 6 waypoints, the castle and `PlayerBase` are placed and referenced, and what `GameManager`, `UnitSpawner`, the camera and the Canvas need wired. | done |
+| 6.2 | Decide and record the layout format. Starting proposal: `Assets/Levels/<name>.json` with `rows` (strings, one character per hex: `G` grass, `D` dirt, `W` water, `S` snow, `.` empty), `path` (ordered hex coordinates, spawn first, castle last), `bases` (hex coordinates), `decor` (hex coordinate plus `forest` or `mountain`), and camera start. Roads are derived from the path (straight or 60-degree piece, rotated to fit). | done |
+| 6.3 | `Assets/Editor/LevelBuilder.cs`: copies a template (the non-map objects of `Level_01`: camera rig, light, Canvas, EventSystem, GameManager, UnitSpawner, TowerPlacer) into a new scene, instantiates the map prefabs with `PrefabUtility.InstantiatePrefab` under the right folders, creates waypoints and the `UnitPath`, places the castle and `PlayerBase`, wires all references, saves the scene and adds it to the build settings. `Validate` fails the build on: path leaving the map, path steps that are not neighbours, a base on the path, no castle. Add `tools/build-level.sh`. | done |
+| 6.4 | Prove the builder on known ground: write `Assets/Levels/Level_01_check.json` describing level 1's path and bases, build it to a scratch scene, and compare with the real `Level_01` in screenshots (same road, same base positions). Fix differences, then delete the scratch scene. `Level_01` itself stays hand-built. | skipped: Level_01 cannot be written as a layout (see Decisions); replaced by a stronger check, `LevelSceneTests` plus a rebuild comparison |
+| 6.5 | Design `Level_02`: a different shape from level 1, for example a longer S-shaped road with two tight corners and water in the middle, fewer bases near the castle, snow at the far end. Write `Assets/Levels/Level_02.json`, build it, add it to `levels.json`, and give it a first wave file `Waves/Level_02.json` (8 waves). | done |
+| 6.6 | Edit-mode `LevelLayoutTests` (parsing and each validation rule). Play-mode `LevelsTest`: for every level in `levels.json`, the scene loads without errors, has a wave file, at least 6 free bases, and a unit spawned at 8x speed reaches the castle. | done |
+| 6.7 | Top-down and normal-camera screenshots of `Level_02`; Claude reviews them and fixes what looks wrong (gaps, floating roads, bases off the tiles). Send one screenshot to the user. Smoke test, build, save. | done |
 
 ### Phase 7: Balance level 2, remaining tests, wrap-up
 - Recommended model: Sonnet-tier, run on Opus (follows Phase 6, avoids a model switch)
@@ -140,9 +140,23 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - 2026-12-12: SETTLED by the user ("remove the left panel"): step 2.7 removes the side panel's tower buttons and keeps a small castle HP bar.
 - 2026-12-12: Phase 1 ran on Opus 5 rather than the recommended Sonnet; the user gave the go-ahead with the model question open. (User)
 - 2026-12-12: A projectile keeps the prefab's own damage as `basePower` and re-reads its tower's damage and range on every load, instead of adding them once when it is created. Needed so a pooled projectile follows an upgrade; no change to today's numbers. (Claude)
+- 2026-12-12: Step 6.4 ("rebuild Level_01 from a layout and compare") was dropped. Level_01 is a hand-sculpted hex blob with hills and a 90-tile wide road area; the layout format describes a filled rectangle with a single-file path, so the two cannot be made to match and the comparison would have proved nothing about the builder. Replaced by `LevelSceneTests`, which reads the saved scene back and checks every cell against the layout, and by building the same layout twice and comparing the maps. The format's coordinate model was checked against Level_01 instead: all 266 of its map objects land on the lattice exactly (worst error 0.000) and every one has even parity. (Claude)
+- 2026-12-12: Generated levels are flat and have no road pieces on the dirt, unlike Level_01's hills and plank roads. Reason: elevation and road orientation are map-making decisions the format does not yet carry; the dirt path reads clearly on its own. Candidates for a later plan. (Claude)
 - 2026-12-12: Out of scope for this plan: sound and music, new art, more than two levels, platforms other than Windows, tower targeting modes (first / strongest), and the unused buff system (candidates for the next plan: a slowing tower would use it).
 
 ## Results
+
+### Phase 6 (done 2026-12-12)
+A new map no longer needs editor work. [LevelLayout.cs](../../Assets/Scripts/LevelLayout.cs) defines the text format (`Assets/Levels/<name>.json`: size, an ordered `path` of hex cells, `waypoints`, `water`, `forest`, `snow` and `bases`, each cell written `"col,row"` in the doubled coordinates the hex grid already uses), with `Validate()` rejecting a path that leaves the map, steps that are not neighbours, odd-parity cells, a base on the path, and too few waypoints. [LevelBuilder.cs](../../Assets/Editor/LevelBuilder.cs) opens `Level_01` as a template, throws away its map, lays down the new one, moves the spawner to the first path cell and the castle to the last, rewrites the `UnitPath` waypoints, sizes the hex grid, frames the camera and saves the scene into the build settings. `bash tools/build-level.sh Level_02` does the lot in about a minute.
+
+`Level_02`, "The River Bend", is the first map built this way: 145 tiles, a 21-cell road that doubles back twice, a lake on the south flank, snow and forest at the edges, and 14 tower bases.
+
+Three faults were found and fixed on the way:
+- **Every generated object threw on its first frame.** The tile, forest and tower-base prefabs carry a `SnapToHexGrid`, whose `grid` field points at a scene object and therefore cannot be stored in a prefab. The builder now writes that reference on everything it places (180 of them). The failure was loud: the first exception aborted the test before it could load its own scene, which left the broken level loaded and failed all 17 play-mode tests that ran after it. [SnapToHexGrid](../../Assets/Scripts/Hex%20Grid/SnapToHexGrid.cs) and `HexGrid.NearestHexSlot` now warn once instead of throwing every frame - a fault that had been in the 2018 code all along.
+- **The camera was pointing at nothing.** Level_01's camera is orthographic at a yawed angle, and the first attempt placed it with a perspective-style offset, so the map sat off-screen. The builder now measures the map's corners in camera space and picks the smallest orthographic size that holds them, raises the mouse wheel's zoom-out limit to match, and stretches the ground plane the view is dragged on.
+- **Units appeared off the map**, because the spawner had stayed where Level_01 put it.
+
+Verified: the full smoke test passes. New `LevelSceneTests` (edit-mode) opens each generated scene and checks it against its layout - every cell holds the prefab the layout asked for, nothing sits off its cell, the waypoints are in order, the castle stands at the end of the path, units appear at its start, the base count matches, and no object is left without a grid. New `LevelsTest` (play-mode) walks a unit the length of every level in the catalog at 8x speed and builds a tower on a free base. Building the same layout twice gives the same map: 193 objects, same prefabs, same positions, same wiring (the scene files differ only in the local file IDs Unity picks at random). Screenshots of `Level_02` were reviewed three times and fixed twice - the camera, then the castle standing half off the map edge.
 
 ### Phase 5 (done 2026-12-12; commit: "Phase 5: main menu, level select, pause and a speed button" on this branch)
 The game opens on a title screen now. `hexGRidTest` became `Level_01` (scene, lighting data and wave file all moved with `git mv`, so no GUID changed), and [MainMenu.unity](../../Assets/Scenes/MainMenu.unity) was generated by [SceneBuilder.cs](../../Assets/Editor/SceneBuilder.cs) in batch mode: a camera, an event system and one component that builds the whole menu in code. It is scene 0, so the build starts there.

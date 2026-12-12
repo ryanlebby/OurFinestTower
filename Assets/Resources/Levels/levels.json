@@ -6,6 +6,13 @@
             "title": "The Castle Road",
             "blurb": "Eight waves follow the road to the keep.",
             "startingGold": 0
+        },
+        {
+            "id": "level-02",
+            "scene": "Level_02",
+            "title": "The River Bend",
+            "blurb": "A longer road, two tight corners, more ground to hold.",
+            "startingGold": 170
         }
     ]
 }
