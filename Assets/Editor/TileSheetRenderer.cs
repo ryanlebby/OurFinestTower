@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -129,6 +129,82 @@ public static class TileSheetRenderer
         }
 
         Debug.Log("[TileSheet] rendered " + biomes.Length + " dioramas");
+
+        if (Application.isBatchMode)
+            EditorApplication.Exit(0);
+    }
+
+    /// <summary>
+    /// The 2018 castle and the generated hex castle side by side, each on one tile with a road
+    /// arriving at it and a tower base on the cell next door - which is the comparison that
+    /// matters, because the old one covers that cell and the new one does not.
+    /// Run with -executeMethod TileSheetRenderer.RenderCastles.
+    /// </summary>
+    public static void RenderCastles()
+    {
+        EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
+        ClearMap();
+
+        var ground = Load(TileFolder + "Prefab_MapTile_Grass.prefab");
+        var dirt = Load(TileFolder + "Prefab_MapTile_Dirt.prefab");
+        var towerBase = Load("Assets/Prefabs 2.0/Map Stuff/Decorations/TowerBase 1/Prefab_TowerBase1.prefab");
+        var forest = Load("Assets/Prefabs 2.0/Map Stuff/Decorations/Forest/Prefab_Forest.prefab");
+
+        var castles = new[]
+        {
+            Load("Assets/Prefabs 2.0/Map Stuff/Decorations/Castle/Prefab_Castle.prefab"),
+            Load(DoodadFolder + "Prefab_Castle_Hex.prefab"),
+        };
+        // The 2018 castle's pivot sits half a tile low; the generated one stands on the tile top.
+        var feet = new[] { 0.5f, TileTop };
+
+        const int Apart = 8;        // columns between the two, far enough that neither reaches the other
+        for (int i = 0; i < castles.Length; i++)
+        {
+            for (int column = -2; column <= 2; column++)
+            {
+                for (int row = -4; row <= 4; row++)
+                {
+                    if ((column + row) % 2 != 0)
+                        continue;
+
+                    // The road comes up from the south, so the gate faces the camera.
+                    bool isRoad = column == 0 && row <= -2;
+                    Place(isRoad ? dirt : ground, column + i * Apart, row, 0f);
+                }
+            }
+
+            Place(towerBase, 1 + i * Apart, 1, 0f);
+            Place(towerBase, -1 + i * Apart, 1, 0f);
+            Place(forest, 2 + i * Apart, -2, TileTop);
+
+            var castle = Place(castles[i], i * Apart, 0, feet[i]);
+            castle.transform.rotation = Quaternion.Euler(0f, -90f, 0f);      // local -X looks at -Z
+        }
+
+        var camera = Camera.main;
+        camera.transform.rotation = Quaternion.Euler(30f, 0f, 0f);
+        camera.orthographic = true;
+        Directory.CreateDirectory(Out);
+
+        var middle = new Vector3(Apart * 0.5f * ColumnStep, 1f, 0f);
+        camera.orthographicSize = 7.4f;
+        camera.transform.position = middle - camera.transform.rotation * Vector3.forward * 60f;
+        Shoot(camera, Out + "castle-compare.png", 1600, 800);
+
+        camera.orthographicSize = 3.4f;
+        camera.transform.position = new Vector3(Apart * ColumnStep, 1.4f, 0f)
+                                    - camera.transform.rotation * Vector3.forward * 60f;
+        Shoot(camera, Out + "castle-hex.png", 1100, 900);
+
+        // And from the playing angle, which is the only one that counts in the end.
+        camera.transform.rotation = Quaternion.Euler(38.07f, 118.6f, 0f);
+        camera.orthographicSize = 4.6f;
+        camera.transform.position = new Vector3(Apart * ColumnStep, 1.2f, 0f)
+                                    - camera.transform.rotation * Vector3.forward * 60f;
+        Shoot(camera, Out + "castle-hex-angle.png", 1100, 900);
+
+        Debug.Log("[TileSheet] rendered the castle comparison");
 
         if (Application.isBatchMode)
             EditorApplication.Exit(0);
@@ -362,13 +438,14 @@ public static class TileSheetRenderer
         return prefab;
     }
 
-    static void Place(GameObject prefab, int column, int row, float y, float offsetX = 0f)
+    static GameObject Place(GameObject prefab, int column, int row, float y, float offsetX = 0f)
     {
         if (prefab == null)
-            return;
+            return null;
 
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         instance.transform.position = new Vector3(offsetX + column * ColumnStep, y, row * RowStep);
+        return instance;
     }
 
     static void Shoot(Camera camera, string path, int width, int height)

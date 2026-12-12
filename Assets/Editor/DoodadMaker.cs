@@ -42,8 +42,8 @@ public static class DoodadMaker
     public static void MakeAll()
     {
         System.IO.Directory.CreateDirectory(Folder);
-        var material = MakePalette();
-        var outline = MakeOutlineMaterial();
+        var material = LowPoly.Palette(PalettePath, MaterialPath, TemplateMaterial, Palette, Swatches);
+        var outline = LowPoly.OutlineMaterial(Folder + "Mat_Doodad_Outline.mat");
 
         Build("Cacti", material, outline, Cacti);
         Build("DesertRocks", material, outline, DesertRocks);
@@ -63,7 +63,7 @@ public static class DoodadMaker
     // ---------------------------------------------------------------- the doodads
 
     /// <summary>Saguaro and barrel cacti, the tall ones with an arm or two.</summary>
-    static void Cacti(Shape shape, System.Random random)
+    static void Cacti(LowPoly.Shape shape, System.Random random)
     {
         int tall = 2 + random.Next(2);
         for (int i = 0; i < tall; i++)
@@ -91,7 +91,7 @@ public static class DoodadMaker
     }
 
     /// <summary>Weathered boulders, with a bleached bone or two in the sand.</summary>
-    static void DesertRocks(Shape shape, System.Random random)
+    static void DesertRocks(LowPoly.Shape shape, System.Random random)
     {
         int rocks = 4 + random.Next(3);
         for (int i = 0; i < rocks; i++)
@@ -109,7 +109,7 @@ public static class DoodadMaker
     }
 
     /// <summary>Shards of volcanic glass standing out of the ash, a few still glowing at the base.</summary>
-    static void ObsidianShards(Shape shape, System.Random random)
+    static void ObsidianShards(LowPoly.Shape shape, System.Random random)
     {
         int shards = 6 + random.Next(4);
         for (int i = 0; i < shards; i++)
@@ -129,7 +129,7 @@ public static class DoodadMaker
     }
 
     /// <summary>What is left of a forest after the mountain went off.</summary>
-    static void BurntTrunks(Shape shape, System.Random random)
+    static void BurntTrunks(LowPoly.Shape shape, System.Random random)
     {
         int trunks = 4 + random.Next(4);
         for (int i = 0; i < trunks; i++)
@@ -157,7 +157,7 @@ public static class DoodadMaker
     }
 
     /// <summary>A stand of reeds, the sort that hides a crocodile.</summary>
-    static void Reeds(Shape shape, System.Random random)
+    static void Reeds(LowPoly.Shape shape, System.Random random)
     {
         int blades = 19 + random.Next(7);
         for (int i = 0; i < blades; i++)
@@ -175,7 +175,7 @@ public static class DoodadMaker
     }
 
     /// <summary>Rotting stumps with their roots in the water, and moss on everything.</summary>
-    static void Stumps(Shape shape, System.Random random)
+    static void Stumps(LowPoly.Shape shape, System.Random random)
     {
         int stumps = 2 + random.Next(2);
         for (int i = 0; i < stumps; i++)
@@ -212,19 +212,21 @@ public static class DoodadMaker
 
     // ---------------------------------------------------------------- building and saving
 
-    delegate void Recipe(Shape shape, System.Random random);
+    const float OutlineWidth = 0.05f;
+
+    delegate void Recipe(LowPoly.Shape shape, System.Random random);
 
     static void Build(string name, Material material, Material outlineMaterial, Recipe recipe)
     {
-        var shape = new Shape();
+        var shape = new LowPoly.Shape(Swatches);
         recipe(shape, new System.Random(name.GetHashCode()));
 
-        var mesh = shape.ToMesh(name);
+        var mesh = shape.ToMesh("Mesh_Doodad_" + name);
         string meshPath = Folder + "Mesh_Doodad_" + name + ".asset";
         AssetDatabase.DeleteAsset(meshPath);
         AssetDatabase.CreateAsset(mesh, meshPath);
 
-        var shell = Shell(mesh, name);
+        var shell = LowPoly.Shell(mesh, "Mesh_Doodad_" + name, OutlineWidth);
         AssetDatabase.AddObjectToAsset(shell, mesh);
 
         var doodad = new GameObject("Prefab_Doodad_" + name);
@@ -246,261 +248,5 @@ public static class DoodadMaker
         Object.DestroyImmediate(doodad);
 
         Debug.Log("[DoodadMaker] " + name + ": " + mesh.vertexCount + " vertices");
-    }
-
-    const float OutlineWidth = 0.05f;
-
-    /// <summary>
-    /// The mesh turned inside out and pushed outwards along smoothed normals. Backface culling
-    /// hides all of it except the rim that sticks out past the model, which is the outline.
-    /// The normals have to be smoothed across the seams first: the model's own are per face, so
-    /// pushing along them would tear the shell open at every edge.
-    /// </summary>
-    static Mesh Shell(Mesh mesh, string name)
-    {
-        var vertices = mesh.vertices;
-        var normals = mesh.normals;
-
-        var smoothed = new Dictionary<Vector3, Vector3>();
-        var keys = new Vector3[vertices.Length];
-        for (int i = 0; i < vertices.Length; i++)
-        {
-            keys[i] = new Vector3(Mathf.Round(vertices[i].x * 1000f),
-                                  Mathf.Round(vertices[i].y * 1000f),
-                                  Mathf.Round(vertices[i].z * 1000f));
-            Vector3 sum;
-            smoothed[keys[i]] = smoothed.TryGetValue(keys[i], out sum) ? sum + normals[i] : normals[i];
-        }
-
-        var pushed = new Vector3[vertices.Length];
-        for (int i = 0; i < vertices.Length; i++)
-            pushed[i] = vertices[i] + smoothed[keys[i]].normalized * OutlineWidth;
-
-        var triangles = mesh.triangles;
-        var flipped = new int[triangles.Length];
-        for (int i = 0; i < triangles.Length; i += 3)
-        {
-            flipped[i] = triangles[i + 2];
-            flipped[i + 1] = triangles[i + 1];
-            flipped[i + 2] = triangles[i];
-        }
-
-        var shell = new Mesh { name = "Mesh_Doodad_" + name + "_Outline" };
-        shell.vertices = pushed;
-        shell.triangles = flipped;
-        shell.RecalculateNormals();
-        shell.RecalculateBounds();
-        return shell;
-    }
-
-    /// <summary>Flat black, unlit, shared by every doodad's outline.</summary>
-    static Material MakeOutlineMaterial()
-    {
-        string path = Folder + "Mat_Doodad_Outline.mat";
-        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (material == null)
-        {
-            material = new Material(Shader.Find("Unlit/Color"));
-            AssetDatabase.CreateAsset(material, path);
-        }
-
-        material.shader = Shader.Find("Unlit/Color");
-        material.color = new Color(0.06f, 0.05f, 0.06f);
-        EditorUtility.SetDirty(material);
-        return material;
-    }
-
-    /// <summary>One small texture of flat colours that every doodad samples.</summary>
-    static Material MakePalette()
-    {
-        int size = Swatches * 32;
-        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-                texture.SetPixel(x, y, Palette[(y / 32) * Swatches + (x / 32)]);
-
-        texture.Apply();
-        System.IO.File.WriteAllBytes(PalettePath, texture.EncodeToPNG());
-        AssetDatabase.ImportAsset(PalettePath, ImportAssetOptions.ForceUpdate);
-
-        var importer = (TextureImporter)AssetImporter.GetAtPath(PalettePath);
-        importer.filterMode = FilterMode.Point;       // no bleeding between swatches
-        importer.mipmapEnabled = false;
-        importer.wrapMode = TextureWrapMode.Clamp;
-        importer.textureCompression = TextureImporterCompression.Uncompressed;
-        importer.SaveAndReimport();
-
-        AssetDatabase.DeleteAsset(MaterialPath);
-        AssetDatabase.CopyAsset(TemplateMaterial, MaterialPath);
-        AssetDatabase.ImportAsset(MaterialPath, ImportAssetOptions.ForceUpdate);
-
-        var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-        material.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(PalettePath);
-        EditorUtility.SetDirty(material);
-        return material;
-    }
-
-    /// <summary>
-    /// A mesh under construction. Every face gets its own vertices so the shading stays flat,
-    /// and every vertex points at the middle of one palette swatch.
-    /// </summary>
-    class Shape
-    {
-        readonly List<Vector3> vertices = new List<Vector3>();
-        readonly List<Vector2> uvs = new List<Vector2>();
-        readonly List<int> triangles = new List<int>();
-
-        public Mesh ToMesh(string name)
-        {
-            var mesh = new Mesh { name = "Mesh_Doodad_" + name };
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        public void Triangle(Vector3 a, Vector3 b, Vector3 c, int swatch)
-        {
-            var uv = SwatchUV(swatch);
-            triangles.Add(vertices.Count);
-            triangles.Add(vertices.Count + 1);
-            triangles.Add(vertices.Count + 2);
-
-            vertices.Add(a); vertices.Add(b); vertices.Add(c);
-            uvs.Add(uv); uvs.Add(uv); uvs.Add(uv);
-        }
-
-        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int swatch)
-        {
-            Triangle(a, b, c, swatch);
-            Triangle(a, c, d, swatch);
-        }
-
-        /// <summary>A tapered column standing at a point.</summary>
-        public void Column(Vector3 at, float bottom, float top, float height, int sides, int swatch)
-        {
-            if (height <= 0f)
-                return;
-
-            for (int i = 0; i < sides; i++)
-            {
-                var b1 = at + Ring(i, sides, bottom);
-                var b2 = at + Ring(i + 1, sides, bottom);
-                var t1 = at + Vector3.up * height + Ring(i, sides, top);
-                var t2 = at + Vector3.up * height + Ring(i + 1, sides, top);
-                Quad(b1, t1, t2, b2, swatch);
-            }
-        }
-
-        /// <summary>A flat cap, for the cut top of a stump.</summary>
-        public void Disc(Vector3 at, float radius, int sides, int swatch)
-        {
-            for (int i = 0; i < sides; i++)
-                Triangle(at, at + Ring(i + 1, sides, radius), at + Ring(i, sides, radius), swatch);
-        }
-
-        /// <summary>A rounded cap, for the top of a cactus or a cushion of moss.</summary>
-        public void Dome(Vector3 at, float radius, int sides, int swatch)
-        {
-            var top = at + Vector3.up * radius * 0.9f;
-            for (int i = 0; i < sides; i++)
-            {
-                var a = at + Ring(i, sides, radius);
-                var b = at + Ring(i + 1, sides, radius);
-                Triangle(a, top, b, swatch);
-                Triangle(at, a, b, swatch);
-            }
-        }
-
-        /// <summary>A spike from one point to another, square in section: obsidian, thorns.</summary>
-        public void Spike(Vector3 from, Vector3 to, float radius, int sides, int swatch)
-        {
-            for (int i = 0; i < sides; i++)
-            {
-                var a = from + Ring(i, sides, radius);
-                var b = from + Ring(i + 1, sides, radius);
-                Triangle(a, to, b, swatch);
-                Triangle(from, a, b, swatch);
-            }
-        }
-
-        /// <summary>A limb between two points: arms, roots, fallen branches.</summary>
-        public void Beam(Vector3 from, Vector3 to, float radius, int swatch)
-        {
-            var along = (to - from).normalized;
-            var side = Vector3.Cross(along, Mathf.Abs(along.y) > 0.9f ? Vector3.forward : Vector3.up).normalized * radius;
-            var up = Vector3.Cross(along, side).normalized * radius;
-
-            Vector3[] near = { from + side + up, from - side + up, from - side - up, from + side - up };
-            Vector3[] far = { to + side + up, to - side + up, to - side - up, to + side - up };
-
-            for (int i = 0; i < 4; i++)
-            {
-                int j = (i + 1) % 4;
-                Quad(near[i], far[i], far[j], near[j], swatch);
-            }
-
-            Quad(far[0], far[1], far[2], far[3], swatch);
-        }
-
-        /// <summary>A thin tapering blade: reeds, grass, feathers.</summary>
-        public void Blade(Vector3 from, Vector3 to, float width, int swatch)
-        {
-            var along = (to - from).normalized;
-            var side = Vector3.Cross(along, Vector3.up).normalized;
-            if (side.sqrMagnitude < 0.01f)
-                side = Vector3.right;
-            side *= width * 0.5f;
-
-            // Two blades crossed, so it reads from any angle.
-            var other = Vector3.Cross(along, side).normalized * width * 0.5f;
-            BothSides(from - side, from + side, to + side * 0.15f, to - side * 0.15f, swatch);
-            BothSides(from - other, from + other, to + other * 0.15f, to - other * 0.15f, swatch);
-        }
-
-        void BothSides(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int swatch)
-        {
-            Quad(a, b, c, d, swatch);
-            Quad(d, c, b, a, swatch);
-        }
-
-        /// <summary>A boulder: a squat block with every corner knocked about.</summary>
-        public void Rock(Vector3 at, float size, System.Random random, int swatch)
-        {
-            int sides = 5 + random.Next(2);
-            float height = size * (0.6f + (float)random.NextDouble() * 0.5f);
-            var top = at + Vector3.up * height;
-
-            var lower = new Vector3[sides];
-            var upper = new Vector3[sides];
-            for (int i = 0; i < sides; i++)
-            {
-                float jitter = 0.75f + (float)random.NextDouble() * 0.5f;
-                lower[i] = at + Ring(i, sides, size * jitter);
-                upper[i] = top + Ring(i, sides, size * jitter * 0.55f)
-                               + Vector3.up * ((float)random.NextDouble() * size * 0.25f);
-            }
-
-            for (int i = 0; i < sides; i++)
-            {
-                int j = (i + 1) % sides;
-                Quad(lower[i], upper[i], upper[j], lower[j], swatch);
-                Triangle(top, upper[j], upper[i], swatch);
-            }
-        }
-
-        static Vector3 Ring(int step, int sides, float radius)
-        {
-            float angle = step / (float)sides * Mathf.PI * 2f;
-            return new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
-        }
-
-        static Vector2 SwatchUV(int swatch)
-        {
-            return new Vector2((swatch % Swatches + 0.5f) / Swatches, (swatch / Swatches + 0.5f) / Swatches);
-        }
     }
 }

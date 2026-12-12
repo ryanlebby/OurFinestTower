@@ -20,10 +20,16 @@ public static class LevelBuilder
     const string TowerBase = "Prefab_TowerBase1";
     const string Waypoint = "Prefab_Waypoint";
 
+    // The template's own castle is the 2018 building: one square keep with four corner towers in
+    // a single mesh, 8.2 across, which covers its own hex and the six around it. Generated levels
+    // get the hex castle instead - a keep the size of one tile, with its gate on a flat face - so
+    // a layout can put a tower base on the cell next door, where a level wants its last defence.
+    const string Castle = "Prefab_Castle_Hex";
+
     // Heights copied from Level_01: water sits low, decorations stand on the tiles.
     const float WaterY = -0.5f;
     const float ForestY = 1f;
-    const float CastleY = 0.5f;
+    const float CastleY = 1f;        // the hex castle's pivot is its base, and a tile's top is 1
     const float WaypointY = 1f;
 
     public static void BuildFromCommandLine()
@@ -73,6 +79,10 @@ public static class LevelBuilder
             Debug.LogError("[LevelBuilder] the template is missing its castle, path, hex grid or spawner");
             return false;
         }
+
+        castle = SwapInTheCastle(castle, unitPath, grid);
+        if (castle == null)
+            return false;
 
         int removed = ClearMap();
         string biome = layout.BiomeOrGrass();
@@ -304,6 +314,44 @@ public static class LevelBuilder
         }
 
         return instance;
+    }
+
+    /// <summary>
+    /// Puts the hex castle where the template's castle stood, keeping its health and the name the
+    /// scene knows it by. Nothing in the scene holds a reference to the castle except UnitPath,
+    /// which is re-wired here; the game itself finds it by type and by tag at runtime.
+    /// </summary>
+    static GameObject SwapInTheCastle(GameObject old, UnitPath unitPath, HexGrid grid)
+    {
+        var prefab = Prefab(Castle);
+        if (prefab == null)
+        {
+            Debug.LogError("[LevelBuilder] no " + Castle + " - run tools/make-castle.sh first");
+            return null;
+        }
+
+        var wasThere = old.GetComponent<PlayerBase>();
+        var castle = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        castle.name = old.name;
+        castle.transform.position = old.transform.position;
+
+        var health = castle.GetComponent<PlayerBase>();
+        if (wasThere != null && health != null)
+            health.maxHealth = wasThere.maxHealth;
+        if (unitPath != null)
+            unitPath.PlayerBase = health;
+
+        // Same as any placed prefab: the grid reference cannot travel in the prefab, so it is
+        // wired here or the castle throws on its first frame.
+        foreach (var snap in castle.GetComponentsInChildren<SnapToHexGrid>(true))
+        {
+            var serialized = new SerializedObject(snap);
+            serialized.FindProperty("grid").objectReferenceValue = grid;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        Object.DestroyImmediate(old);
+        return castle;
     }
 
     static GameObject FindByPrefabName(string prefabName)
