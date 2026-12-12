@@ -19,6 +19,7 @@ public class MainPanel : MonoBehaviour {
             TowerButtonCost.AttachAll(canvas.rootCanvas.transform);
             WaveDisplay.Create(canvas.rootCanvas);
             GoldDisplay.Create(canvas.rootCanvas);
+            RadialMenu.Create(canvas.rootCanvas);
             GameOverPanel.Create(canvas.rootCanvas); // last, so it draws on top
         }
 	}

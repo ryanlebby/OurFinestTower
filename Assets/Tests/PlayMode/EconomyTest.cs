@@ -38,7 +38,9 @@ namespace OurFinestTower.Tests
 
             // Tower buttons show their cost.
             yield return null; // TowerButtonCost.Start
-            var buttons = Object.FindObjectsByType<TowerButtonCost>(FindObjectsSortMode.None);
+            var buttons = Object.FindObjectsByType<TowerButtonCost>(FindObjectsSortMode.None)
+                .Where(b => b.GetComponentInParent<RadialMenu>() == null) // side-panel buttons only
+                .ToArray();
             Assert.That(buttons.Select(b => b.TowerName), Is.EquivalentTo(new[] { "Ballista", "Mystic" }));
             Assert.AreEqual(ballista + "g", buttons.First(b => b.TowerName == "Ballista").CostLabel.text);
 

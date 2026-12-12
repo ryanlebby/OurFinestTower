@@ -1,8 +1,8 @@
 # Master plan
 
 ## Start here
-- Status: `hexGRidTest` is a complete first level: gold economy, 5 waves, Victory/Defeat, wave and gold HUD. Tuned on the easy side: the greedy bot wins with 8-9/10 HP. 15 automated tests pass. Waiting for the user's first full play-test.
-- Next action: Ask the user to play a full game and report how it feels (too easy or hard, confusing UI). Meanwhile: M-003 (radial tower menu) or M-006 (test the buff system).
+- Status: `hexGRidTest` is a complete first level: gold economy, 5 waves, Victory/Defeat, wave and gold HUD, and a radial build menu (click a free base). Tuned on the easy side: the greedy bot wins with 8-9/10 HP. 16 automated tests pass; the Windows build works. Waiting for the user's first full play-test.
+- Next action: The user plays a full game (`Build/Windows/OurFinestTower.exe` or the editor) and reports feel: difficulty, radial menu placement, the side panel covering the map. Then do M-013 and any UI fixes they ask for.
 - Branch: master
 - Build/test: Unity 6000.3.11f1; close the editor first (it locks the project). Tests: `bash tools/smoke-test.sh` runs the edit-mode tests, then the play-mode tests (30 s scene smoke test, defeat, waves/victory); about 3 min; exit 0 = all pass; prints each test's result; `summary.txt` and screenshots in `Logs/SmokeTest/`. Balance: `bash tools/balance-report.sh` (a bot plays the whole level at 2x speed, about 2 min, and writes `Logs/SmokeTest/balance.txt`). Windows build: `bash tools/build-windows.sh` (output `Build/Windows/OurFinestTower.exe`, log `Logs/Build/unity.log`).
 - Last updated: 2026-12-12
@@ -13,7 +13,6 @@
 ## Current items
 | ID | Type | Item | Status | Plan | Notes |
 |----|------|------|--------|------|-------|
-| M-003 | task | Implement the radial tower menu | todo | - | [RadialMenu.cs](../Assets/Scripts/UI/RadialMenu.cs) is an empty stub; placement goes through [PlaceTower_HexGrid.cs](../Assets/Scripts/Hex%20Grid/PlaceTower_HexGrid.cs) |
 | M-009 | task | Set up a code-first workflow so the game can be developed without manual editor work | in progress | - | Done: smoke test with screenshots ([tools/smoke-test.sh](../tools/smoke-test.sh)) and Windows build ([tools/build-windows.sh](../tools/build-windows.sh)). Waves are data ([WaveSet.cs](../Assets/Scripts/Units/WaveSet.cs)); UI is built in code ([UIBuilder.cs](../Assets/Scripts/UI/UIBuilder.cs)). Still to do: tower stats/costs as data |
 | M-013 | idea | Balance pass after human play-testing | waiting | - | Waiting on user feedback. Bot runs vary a lot (one setting gave an 8 HP win, a 1 HP win and a loss), so use 3+ runs per change. Current settings: bot wins 3/3 with 8-9 HP. Harder variant tried: wave 4 Blue 7-8, wave 5 Black 5 and Gold 3, starting gold 150 → mixed wins and losses with 0-4 HP. Starting gold 120 → bot loses. Levers: [economy.json](../Assets/Resources/Balance/economy.json), [hexGRidTest.json](../Assets/Resources/Waves/hexGRidTest.json) |
 | M-008 | idea | Add edit-mode/play-mode tests for core logic | todo | - | Candidates: hex grid math, ObjectPool, Tower targeting. Buff tests exist. Game code is its own assembly (`OurFinestTower.asmdef`); [Tests/EditMode/](../Assets/Tests/EditMode/) (WaveSet) and [Tests/PlayMode/](../Assets/Tests/PlayMode/) exist. Still to cover: hex grid math, ObjectPool, tower targeting |
@@ -36,4 +35,5 @@
 - 2026-12-12 Develop code-first ("vibe coding"): the user won't do hands-on editor work. Claude drives Unity in batch mode; the user only plays and gives feedback on feel. Stay on Unity rather than rewriting for the web, to keep the existing art and effects.
 
 ## Open questions
+- Should the left tower panel stay now that the radial menu exists? It covers about a third of the map.
 - Target platforms beyond Windows desktop? (Affects build settings and input; not blocking.)
