@@ -1,4 +1,4 @@
-{
+﻿{
     "levels": [
         {
             "id": "level-01",
@@ -12,6 +12,14 @@
             "scene": "Level_02",
             "title": "The River Bend",
             "blurb": "A longer road, two tight corners, more ground to hold.",
+            "startingGold": 150,
+            "enemyHealthScale": 2.0
+        },
+        {
+            "id": "level-03",
+            "scene": "Level_03",
+            "title": "The Dry Crossing",
+            "blurb": "Sand, cacti and one oasis. The road doubles back twice.",
             "startingGold": 150,
             "enemyHealthScale": 2.0
         }

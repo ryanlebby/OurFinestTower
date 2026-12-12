@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -38,6 +38,21 @@ public static class BiomeTileMaker
         public float Spill;         // how far the ground runs over the rim, 0..1 of the tile's height
         public float Roughness;     // how broken the spill's edge is
         public float Grain;         // how strong the blotches are
+        public Color Water;         // standing water in this biome
+        public Color Road;          // where feet have worn the ground through
+        public Color RoadDark;
+
+        /// <summary>The same biome with its top faces worn down to a path.</summary>
+        public Biome AsRoad()
+        {
+            return new Biome {
+                Name = Name + "Road",
+                Ground = Road, GroundDark = RoadDark,
+                Rock = Rock, RockDark = RockDark,
+                Fleck = RoadDark, FleckChance = FleckChance * 0.4f,
+                Spill = Spill * 0.7f, Roughness = Roughness, Grain = Grain * 0.8f,
+            };
+        }
     }
 
     static readonly Biome[] Biomes =
@@ -48,13 +63,17 @@ public static class BiomeTileMaker
             Rock = new Color(0.62f, 0.46f, 0.30f), RockDark = new Color(0.47f, 0.34f, 0.22f),
             Fleck = new Color(0.92f, 0.84f, 0.62f), FleckChance = 0.006f,
             Spill = 0.16f, Roughness = 0.5f, Grain = 0.55f,
+            Water = new Color(0.09f, 0.42f, 0.44f),   // an oasis, clear over pale sand
+            Road = new Color(0.58f, 0.42f, 0.22f), RoadDark = new Color(0.44f, 0.31f, 0.16f),
         },
         new Biome {
             Name = "Ash",
-            Ground = new Color(0.30f, 0.28f, 0.29f), GroundDark = new Color(0.19f, 0.17f, 0.18f),
-            Rock = new Color(0.21f, 0.18f, 0.19f), RockDark = new Color(0.13f, 0.11f, 0.12f),
-            Fleck = new Color(0.78f, 0.32f, 0.12f), FleckChance = 0.006f,   // embers in the ash
+            Ground = new Color(0.25f, 0.27f, 0.31f), GroundDark = new Color(0.14f, 0.16f, 0.19f),
+            Rock = new Color(0.16f, 0.17f, 0.21f), RockDark = new Color(0.09f, 0.10f, 0.13f),
+            Fleck = new Color(0.85f, 0.35f, 0.10f), FleckChance = 0.0035f,  // embers in the ash
             Spill = 0.22f, Roughness = 1.0f, Grain = 0.75f,
+            Water = new Color(0.14f, 0.16f, 0.19f),   // cold, ash-choked slate
+            Road = new Color(0.11f, 0.09f, 0.10f), RoadDark = new Color(0.06f, 0.05f, 0.06f),
         },
         new Biome {
             Name = "Swamp",
@@ -62,6 +81,8 @@ public static class BiomeTileMaker
             Rock = new Color(0.30f, 0.25f, 0.17f), RockDark = new Color(0.18f, 0.15f, 0.11f),
             Fleck = new Color(0.33f, 0.27f, 0.14f), FleckChance = 0.018f,   // peat showing through
             Spill = 0.30f, Roughness = 0.9f, Grain = 1.0f,
+            Water = new Color(0.15f, 0.20f, 0.14f),   // standing peat water
+            Road = new Color(0.46f, 0.35f, 0.21f), RoadDark = new Color(0.30f, 0.22f, 0.13f),
         },
     };
 
@@ -77,36 +98,80 @@ public static class BiomeTileMaker
 
         foreach (var biome in Biomes)
         {
-            string texturePath = TileFolder + "Img_" + biome.Name + ".png";
-            File.WriteAllBytes(texturePath, Paint(mesh, biome).EncodeToPNG());
-            AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceUpdate);
-            Debug.Log("[BiomeTileMaker] painted " + texturePath);
+            MakeTile(mesh, biome);
 
-            string materialPath = TileFolder + "Mat_" + biome.Name + ".mat";
-            AssetDatabase.DeleteAsset(materialPath);
-            AssetDatabase.CopyAsset(TemplateMaterial, materialPath);
-            AssetDatabase.ImportAsset(materialPath, ImportAssetOptions.ForceUpdate);
+            // The path has to be the same ground, worn: the 2018 dirt tile is orange, which is
+            // right on a green map and reads as a clay road dropped on ash or on sand.
+            if (biome.Road != default(Color))
+                MakeTile(mesh, biome.AsRoad());
 
-            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
-            material.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
-            EditorUtility.SetDirty(material);
-
-            string prefabPath = TileFolder + "Prefab_MapTile_" + biome.Name + ".prefab";
-            var template = AssetDatabase.LoadAssetAtPath<GameObject>(TemplatePrefab);
-            var instance = (GameObject)PrefabUtility.InstantiatePrefab(template);
-            PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-            instance.name = "Prefab_MapTile_" + biome.Name;
-            instance.GetComponentInChildren<MeshRenderer>().sharedMaterial = material;
-            PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
-            Object.DestroyImmediate(instance);
-
-            Debug.Log("[BiomeTileMaker] made " + prefabPath);
+            MakeWater(biome);
         }
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         Debug.Log("[BiomeTileMaker] done: " + Biomes.Length + " biomes");
         Quit(0);
+    }
+
+    /// <summary>Paints one tile's atlas and saves its material and prefab.</summary>
+    static void MakeTile(Mesh mesh, Biome biome)
+    {
+        string texturePath = TileFolder + "Img_" + biome.Name + ".png";
+        File.WriteAllBytes(texturePath, Paint(mesh, biome).EncodeToPNG());
+        AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceUpdate);
+        Debug.Log("[BiomeTileMaker] painted " + texturePath);
+
+        string materialPath = TileFolder + "Mat_" + biome.Name + ".mat";
+        AssetDatabase.DeleteAsset(materialPath);
+        AssetDatabase.CopyAsset(TemplateMaterial, materialPath);
+        AssetDatabase.ImportAsset(materialPath, ImportAssetOptions.ForceUpdate);
+
+        var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        material.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+        EditorUtility.SetDirty(material);
+
+        string prefabPath = TileFolder + "Prefab_MapTile_" + biome.Name + ".prefab";
+        var template = AssetDatabase.LoadAssetAtPath<GameObject>(TemplatePrefab);
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(template);
+        PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        instance.name = "Prefab_MapTile_" + biome.Name;
+        instance.GetComponentInChildren<MeshRenderer>().sharedMaterial = material;
+        PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
+        Object.DestroyImmediate(instance);
+
+        Debug.Log("[BiomeTileMaker] made " + prefabPath);
+    }
+
+    /// <summary>
+    /// Water in this biome. The water tile has no texture at all - it is the same mesh under a flat
+    /// colour with the shared bump map for the ripple - so a biome's pond is one colour change, and
+    /// the royal blue that suits a grass map stops looking like a swimming pool in a swamp.
+    /// </summary>
+    static void MakeWater(Biome biome)
+    {
+        if (biome.Water == default(Color))
+            return;
+
+        string materialPath = TileFolder + "Mat_Water_" + biome.Name + ".mat";
+        AssetDatabase.DeleteAsset(materialPath);
+        AssetDatabase.CopyAsset(TileFolder + "Mat_Water.mat", materialPath);
+        AssetDatabase.ImportAsset(materialPath, ImportAssetOptions.ForceUpdate);
+
+        var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        material.color = biome.Water;
+        EditorUtility.SetDirty(material);
+
+        string prefabPath = TileFolder + "Prefab_MapTile_Water_" + biome.Name + ".prefab";
+        var template = AssetDatabase.LoadAssetAtPath<GameObject>(TileFolder + "Prefab_MapTile_Water.prefab");
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(template);
+        PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        instance.name = "Prefab_MapTile_Water_" + biome.Name;
+        instance.GetComponentInChildren<MeshRenderer>().sharedMaterial = material;
+        PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
+        Object.DestroyImmediate(instance);
+
+        Debug.Log("[BiomeTileMaker] made " + prefabPath);
     }
 
     /// <summary>Paints one atlas by walking the mesh's triangles across the texture.</summary>

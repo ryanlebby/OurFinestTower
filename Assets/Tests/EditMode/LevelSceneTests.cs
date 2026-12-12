@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -67,18 +67,19 @@ namespace OurFinestTower.Tests
             }
 
             var pathCells = LevelLayout.ParseCells(layout.path, null, "path");
+            string biome = layout.BiomeOrGrass();
             var expected = new Dictionary<Vector2Int, string>();
             for (int c = 0; c <= layout.cols; c++)
                 for (int r = -layout.rows; r <= layout.rows; r++)
                     if ((c + r) % 2 == 0)
-                        expected[new Vector2Int(c, r)] = "Prefab_MapTile_Grass";
+                        expected[new Vector2Int(c, r)] = LevelLayout.GroundTile(biome);
 
             foreach (var cell in LevelLayout.ParseCells(layout.water, null, "water"))
-                expected[cell] = "Prefab_MapTile_Water";
+                expected[cell] = LevelLayout.WaterTile(biome);
             foreach (var cell in LevelLayout.ParseCells(layout.snow, null, "snow"))
-                expected[cell] = "Prefab_MapTile_Snow";
+                expected[cell] = LevelLayout.SnowTile();
             foreach (var cell in pathCells)
-                expected[cell] = "Prefab_MapTile_Dirt";
+                expected[cell] = LevelLayout.RoadTile(biome);
 
             foreach (var pair in expected)
             {
@@ -87,7 +88,8 @@ namespace OurFinestTower.Tests
             }
 
             foreach (var cell in LevelLayout.ParseCells(layout.forest, null, "forest"))
-                Assert.Contains("Prefab_Forest", placed[cell], name + ": no forest at " + cell);
+                Assert.Contains(LevelLayout.ScatterOn(biome, cell), placed[cell],
+                    name + ": the biome's scatter is missing at " + cell);
 
             foreach (var cell in LevelLayout.ParseCells(layout.bases, null, "bases"))
                 Assert.Contains("Prefab_TowerBase1", placed[cell], name + ": no tower base at " + cell);

@@ -17,13 +17,8 @@ public static class LevelBuilder
     const string Template = "Assets/Scenes/Level_01.unity";
     const string SceneFolder = "Assets/Scenes/";
 
-    const string Grass = "Assets/Prefabs 2.0/Map Stuff/Tiles/Prefab_MapTile_Grass.prefab";
-    const string Dirt = "Assets/Prefabs 2.0/Map Stuff/Tiles/Prefab_MapTile_Dirt.prefab";
-    const string Water = "Assets/Prefabs 2.0/Map Stuff/Tiles/Prefab_MapTile_Water.prefab";
-    const string Snow = "Assets/Prefabs 2.0/Map Stuff/Tiles/Prefab_MapTile_Snow.prefab";
-    const string Forest = "Assets/Prefabs 2.0/Map Stuff/Decorations/Forest/Prefab_Forest.prefab";
-    const string TowerBase = "Assets/Prefabs 2.0/Map Stuff/Decorations/TowerBase 1/Prefab_TowerBase1.prefab";
-    const string Waypoint = "Assets/Prefabs 2.0/Pathing/Prefab_Waypoint.prefab";
+    const string TowerBase = "Prefab_TowerBase1";
+    const string Waypoint = "Prefab_Waypoint";
 
     // Heights copied from Level_01: water sits low, decorations stand on the tiles.
     const float WaterY = -0.5f;
@@ -80,27 +75,30 @@ public static class LevelBuilder
         }
 
         int removed = ClearMap();
+        string biome = layout.BiomeOrGrass();
 
-        // Tiles: the path is dirt, water and snow where the layout says, grass everywhere else.
+        // Tiles: the path is the biome's road, water and snow where the layout says, its ground
+        // everywhere else.
         var tiles = new Dictionary<Vector2Int, string>();
         for (int c = 0; c <= layout.cols; c++)
             for (int r = -layout.rows; r <= layout.rows; r++)
                 if ((c + r) % 2 == 0)
-                    tiles[new Vector2Int(c, r)] = Grass;
+                    tiles[new Vector2Int(c, r)] = LevelLayout.GroundTile(biome);
 
+        string water = LevelLayout.WaterTile(biome);
         foreach (var cell in LevelLayout.ParseCells(layout.water, null, "water"))
-            tiles[cell] = Water;
+            tiles[cell] = water;
         foreach (var cell in LevelLayout.ParseCells(layout.snow, null, "snow"))
-            tiles[cell] = Snow;
+            tiles[cell] = LevelLayout.SnowTile();
         foreach (var cell in pathCells)
-            tiles[cell] = Dirt;
+            tiles[cell] = LevelLayout.RoadTile(biome);
 
         // Sorted, so that building the same layout twice gives the same scene file.
         foreach (var pair in tiles.OrderBy(t => t.Key.x).ThenBy(t => t.Key.y))
-            Place(pair.Value, pair.Key, pair.Value == Water ? WaterY : 0f, grid);
+            Place(pair.Value, pair.Key, pair.Value == water ? WaterY : 0f, grid);
 
         foreach (var cell in LevelLayout.ParseCells(layout.forest, null, "forest"))
-            Place(Forest, cell, ForestY, grid);
+            Place(LevelLayout.ScatterOn(biome, cell), cell, ForestY, grid);
         foreach (var cell in LevelLayout.ParseCells(layout.bases, null, "bases"))
             Place(TowerBase, cell, 0f, grid);
 
@@ -137,8 +135,8 @@ public static class LevelBuilder
         EditorSceneManager.SaveScene(scene, scenePath);
         AddToBuildSettings(scenePath);
 
-        Debug.Log(string.Format("[LevelBuilder] {0}: {1} tiles, {2} bases, {3} waypoints ({4} old objects cleared) -> {5}",
-            layout.name, tiles.Count, layout.bases.Count, waypoints.Count, removed, scenePath));
+        Debug.Log(string.Format("[LevelBuilder] {0} ({1}): {2} tiles, {3} bases, {4} waypoints ({5} old objects cleared) -> {6}",
+            layout.name, biome, tiles.Count, layout.bases.Count, waypoints.Count, removed, scenePath));
         return true;
     }
 
@@ -165,12 +163,38 @@ public static class LevelBuilder
         return removed;
     }
 
-    static GameObject Place(string prefabPath, Vector2Int cell, float y, HexGrid grid)
+    /// <summary>
+    /// Finds a prefab by name, wherever it lives. The layout names what it wants - a desert road,
+    /// a clump of reeds - and the folders are this method's problem, not the level format's.
+    /// </summary>
+    static readonly Dictionary<string, GameObject> found = new Dictionary<string, GameObject>();
+
+    static GameObject Prefab(string name)
     {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        GameObject prefab;
+        if (found.TryGetValue(name, out prefab))
+            return prefab;
+
+        foreach (var guid in AssetDatabase.FindAssets(name + " t:Prefab"))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (System.IO.Path.GetFileNameWithoutExtension(path) != name)
+                continue;       // FindAssets matches loosely: Water also finds Water_Desert
+
+            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            break;
+        }
+
+        found[name] = prefab;
+        return prefab;
+    }
+
+    static GameObject Place(string prefabName, Vector2Int cell, float y, HexGrid grid)
+    {
+        var prefab = Prefab(prefabName);
         if (prefab == null)
         {
-            Debug.LogError("[LevelBuilder] missing prefab: " + prefabPath);
+            Debug.LogError("[LevelBuilder] no prefab named " + prefabName);
             return null;
         }
 

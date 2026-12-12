@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -13,9 +14,11 @@ public static class TileSheetRenderer
 {
     const string Scene = "Assets/Scenes/Level_01.unity";
     const string TileFolder = "Assets/Prefabs 2.0/Map Stuff/Tiles/";
+    const string DoodadFolder = "Assets/Prefabs 2.0/Map Stuff/Decorations/Generated/";
     const string Out = "Logs/Art/";
     const float ColumnStep = 2.25f;
     const float RowStep = 1.2990381f;
+    const float TileTop = 1f;       // where a tile at y=0 has its flat top, as the 2018 forest sits
 
     static readonly string[] Tiles =
     {
@@ -131,13 +134,32 @@ public static class TileSheetRenderer
             EditorApplication.Exit(0);
     }
 
+    /// <summary>What stands on the ground in each biome, and what its water looks like.</summary>
+    static string[] ScatterFor(string biome)
+    {
+        switch (biome)
+        {
+            case "Desert": return new[] { "Cacti", "DesertRocks" };
+            case "Ash": return new[] { "BurntTrunks", "Obsidian" };
+            case "Swamp": return new[] { "Reeds", "Stumps" };
+            default: return new string[0];      // grass keeps the 2018 pine forest
+        }
+    }
+
     static void BuildPatch(string biome)
     {
         var ground = Load(TileFolder + "Prefab_MapTile_" + biome + ".prefab");
-        var dirt = Load(TileFolder + "Prefab_MapTile_Dirt.prefab");
-        var water = Load(TileFolder + "Prefab_MapTile_Water.prefab");
-        var forest = Load("Assets/Prefabs 2.0/Map Stuff/Decorations/Forest/Prefab_Forest.prefab");
+        var dirt = LoadIfThere(TileFolder + "Prefab_MapTile_" + biome + "Road.prefab")
+                   ?? Load(TileFolder + "Prefab_MapTile_Dirt.prefab");
+        var water = LoadIfThere(TileFolder + "Prefab_MapTile_Water_" + biome + ".prefab")
+                    ?? Load(TileFolder + "Prefab_MapTile_Water.prefab");
         var towerBase = Load("Assets/Prefabs 2.0/Map Stuff/Decorations/TowerBase 1/Prefab_TowerBase1.prefab");
+
+        var scatter = ScatterFor(biome)
+            .Select(name => Load(DoodadFolder + "Prefab_Doodad_" + name + ".prefab"))
+            .ToArray();
+        if (scatter.Length == 0)
+            scatter = new[] { Load("Assets/Prefabs 2.0/Map Stuff/Decorations/Forest/Prefab_Forest.prefab") };
 
         var road = new[] { "0,0", "1,1", "2,2", "3,1", "4,0", "5,-1", "6,-2" };
         var pond = new[] { "1,-3", "2,-4", "3,-3", "2,-2" };
@@ -160,14 +182,151 @@ public static class TileSheetRenderer
             }
         }
 
-        foreach (var cell in trees)
-            Place(forest, Column(cell), Row(cell), 1f);
+        for (int i = 0; i < trees.Length; i++)
+            Place(scatter[i % scatter.Length], Column(trees[i]), Row(trees[i]), TileTop);
         foreach (var cell in bases)
             Place(towerBase, Column(cell), Row(cell), 0f);
     }
 
     static int Column(string cell) { return int.Parse(cell.Split(',')[0]); }
     static int Row(string cell) { return int.Parse(cell.Split(',')[1]); }
+
+    /// <summary>
+    /// Every doodad once, each on a patch of the biome it belongs to, square on to the camera.
+    /// This is the sheet to look at when judging the shapes themselves; the dioramas say whether
+    /// they sit in a place. Run with -executeMethod TileSheetRenderer.RenderDoodads.
+    /// </summary>
+    public static void RenderDoodads()
+    {
+        string[,] doodads =
+        {
+            { "Cacti", "Desert" }, { "DesertRocks", "Desert" },
+            { "BurntTrunks", "Ash" }, { "Obsidian", "Ash" },
+            { "Reeds", "Swamp" }, { "Stumps", "Swamp" },
+        };
+
+        EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
+        ClearMap();
+
+        float blockWidth = 3f * ColumnStep;
+        for (int i = 0; i < doodads.GetLength(0); i++)
+        {
+            var ground = Load(TileFolder + "Prefab_MapTile_" + doodads[i, 1] + ".prefab");
+            var doodad = Load(DoodadFolder + "Prefab_Doodad_" + doodads[i, 0] + ".prefab");
+            float x = i * blockWidth;
+
+            for (int column = 0; column <= 1; column++)
+            {
+                for (int row = -1; row <= 1; row++)
+                {
+                    if ((column + row) % 2 != 0)
+                        continue;
+
+                    Place(ground, column, row, 0f, x);
+                }
+            }
+
+            Place(doodad, 0, 0, TileTop, x);
+        }
+
+        var camera = Camera.main;
+        camera.transform.rotation = Quaternion.Euler(24f, 0f, 0f);  // flatter, to see the silhouettes
+        camera.orthographic = true;
+        camera.orthographicSize = 5.0f;
+        camera.transform.position = new Vector3((doodads.GetLength(0) - 1) * blockWidth * 0.5f + ColumnStep * 0.5f, 1.3f, 0f)
+                                    - camera.transform.rotation * Vector3.forward * 60f;
+
+        Directory.CreateDirectory(Out);
+        Shoot(camera, Out + "doodad-sheet.png", 1920, 480);
+
+        Debug.Log("[TileSheet] rendered " + doodads.GetLength(0) + " doodads");
+
+        if (Application.isBatchMode)
+            EditorApplication.Exit(0);
+    }
+
+    /// <summary>
+    /// The sample level, shot once in each biome. It opens the built scene and swaps the
+    /// materials and the scatter rather than building three more levels: the map, the camera and
+    /// the castle are the ones the game plays, and nothing is saved, so no scene is left behind.
+    /// Run with -executeMethod TileSheetRenderer.RenderBiomePreviews.
+    /// </summary>
+    public static void RenderBiomePreviews()
+    {
+        const string Sample = "Assets/Scenes/Level_03.unity";
+        string[] biomes = { "desert", "ash", "swamp" };
+        Directory.CreateDirectory(Out);
+
+        foreach (var biome in biomes)
+        {
+            EditorSceneManager.OpenScene(Sample, OpenSceneMode.Single);
+
+            var swap = new Dictionary<string, Material> {
+                { LevelLayout.GroundTile("desert"), MaterialOf(LevelLayout.GroundTile(biome)) },
+                { LevelLayout.RoadTile("desert"), MaterialOf(LevelLayout.RoadTile(biome)) },
+                { LevelLayout.WaterTile("desert"), MaterialOf(LevelLayout.WaterTile(biome)) },
+            };
+
+            foreach (var transform in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).ToList())
+            {
+                if (transform == null || transform.parent != null)
+                    continue;
+
+                var source = PrefabUtility.GetCorrespondingObjectFromSource(transform.gameObject);
+                if (source == null)
+                    continue;
+
+                Material material;
+                if (swap.TryGetValue(source.name, out material) && material != null)
+                {
+                    foreach (var renderer in transform.GetComponentsInChildren<MeshRenderer>(true))
+                        renderer.sharedMaterial = material;
+                }
+                else if (source.name.StartsWith("Prefab_Doodad_"))
+                {
+                    var cell = new Vector2Int(Mathf.RoundToInt(transform.position.x / ColumnStep),
+                                              Mathf.RoundToInt(transform.position.z / RowStep));
+                    var stand = AssetDatabase.LoadAssetAtPath<GameObject>(
+                        DoodadFolder + LevelLayout.ScatterOn(biome, cell) + ".prefab");
+                    if (stand != null)
+                    {
+                        var instance = (GameObject)PrefabUtility.InstantiatePrefab(stand);
+                        instance.transform.position = transform.position;
+                    }
+                    Object.DestroyImmediate(transform.gameObject);
+                }
+            }
+
+            Shoot(Camera.main, Out + "level-" + biome + ".png", 1280, 720);
+        }
+
+        Debug.Log("[TileSheet] previewed " + biomes.Length + " biomes on the sample level");
+
+        if (Application.isBatchMode)
+            EditorApplication.Exit(0);
+    }
+
+    static Material MaterialOf(string prefabName)
+    {
+        foreach (var guid in AssetDatabase.FindAssets(prefabName + " t:Prefab"))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (Path.GetFileNameWithoutExtension(path) != prefabName)
+                continue;
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            var renderer = prefab != null ? prefab.GetComponentInChildren<MeshRenderer>(true) : null;
+            return renderer != null ? renderer.sharedMaterial : null;
+        }
+
+        Debug.LogError("[TileSheet] no prefab named " + prefabName);
+        return null;
+    }
+
+    static GameObject LoadIfThere(string path)
+    {
+        return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+    }
 
     static GameObject Load(string path)
     {
@@ -177,13 +336,13 @@ public static class TileSheetRenderer
         return prefab;
     }
 
-    static void Place(GameObject prefab, int column, int row, float y)
+    static void Place(GameObject prefab, int column, int row, float y, float offsetX = 0f)
     {
         if (prefab == null)
             return;
 
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-        instance.transform.position = new Vector3(column * ColumnStep, y, row * RowStep);
+        instance.transform.position = new Vector3(offsetX + column * ColumnStep, y, row * RowStep);
     }
 
     static void Shoot(Camera camera, string path, int width, int height)

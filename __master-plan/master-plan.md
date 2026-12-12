@@ -1,10 +1,10 @@
 # Master plan
 
 ## Start here
-- Status: Two playable levels. The game opens on a main menu with level select and saved progress; three towers that can be upgraded and sold from a radial menu; eight waves per level; pause and a speed button; and maps that are generated from a text layout by an editor script. 81 automated tests pass (59 edit-mode, 22 play-mode); the Windows build plays menu -> level 1 -> level 2. The game-depth plan is finished and merged to master.
-- Next action: Waiting on the user's play-test of both levels. Nothing is in flight.
+- Status: Three playable levels, the third built in a generated desert biome. The game opens on a main menu with level select and saved progress; three towers that can be upgraded and sold from a radial menu; eight waves per level; pause and a speed button; and maps generated from a text layout by an editor script, now including which biome the map is made of. Art is generated too: three biome tile sets (desert, volcanic ash, swamp), each with its own ground, road and water, and six low-poly doodads. 85 automated tests pass (62 edit-mode, 23 play-mode).
+- Next action: Waiting on the user's play-test. Nothing is in flight.
 - Branch: `master`
-- Build/test: Unity 6000.3.11f1; close the editor first (it locks the project). Tests: `bash tools/smoke-test.sh` runs the edit-mode tests, then the play-mode tests (30 s scene smoke test, defeat, waves/victory); about 3 min; exit 0 = all pass; prints each test's result; `summary.txt` and screenshots in `Logs/SmokeTest/`. Balance: `bash tools/balance-report.sh` (a bot plays the whole level at 2x speed, about 2 min, and writes `Logs/SmokeTest/balance.txt`; `BALANCE_LEVEL`, `BALANCE_BOT` and `BALANCE_SEEDS` choose the level, the bot and the runs). Windows build: `bash tools/build-windows.sh [output folder]` (default `Build/Windows/OurFinestTower.exe`, log `Logs/Build/unity.log`); build to a different folder when the user may have a player open, because overwriting a running one corrupts it. New map: `bash tools/build-level.sh <LevelName>` builds `Assets/Scenes/<name>.unity` from `Assets/Levels/<name>.json`.
+- Build/test: Unity 6000.3.11f1; close the editor first (it locks the project). Tests: `bash tools/smoke-test.sh` runs the edit-mode tests, then the play-mode tests (30 s scene smoke test, defeat, waves/victory); about 3 min; exit 0 = all pass; prints each test's result; `summary.txt` and screenshots in `Logs/SmokeTest/`. Balance: `bash tools/balance-report.sh` (a bot plays the whole level at 2x speed, about 2 min, and writes `Logs/SmokeTest/balance.txt`; `BALANCE_LEVEL`, `BALANCE_BOT` and `BALANCE_SEEDS` choose the level, the bot and the runs). Windows build: `bash tools/build-windows.sh [output folder]` (default `Build/Windows/OurFinestTower.exe`, log `Logs/Build/unity.log`); build to a different folder when the user may have a player open, because overwriting a running one corrupts it. New map: `bash tools/build-level.sh <LevelName>` builds `Assets/Scenes/<name>.unity` from `Assets/Levels/<name>.json`. Art: `bash tools/make-tiles.sh` paints the biome tiles (ground, road and water per biome) and `bash tools/make-doodads.sh` builds the doodad meshes and prefabs; both write into `Assets/Prefabs 2.0/Map Stuff/`. Pictures of the art: `-executeMethod TileSheetRenderer.RenderDoodads`, `.RenderDioramas` or `.RenderBiomePreviews`, which write to `Logs/Art/` and never save a scene.
 - Last updated: 2026-12-12
 
 ## Goal
@@ -14,8 +14,10 @@
 | ID | Type | Item | Status | Plan | Notes |
 |----|------|------|--------|------|-------|
 | M-017 | idea | Level 1 peaks in its middle | todo | - | Waves 3 to 5 do the damage and the last three are a formality, because twelve maxed towers beat anything the level can field. Level 2 works around it with `enemyHealthScale`; level 1 could use the same, or fewer bases, or enemies that counter towers (armour, healing, speed) |
-| M-018 | idea | Generated maps are flat and have no roads | todo | - | The layout format carries no elevation and no road pieces, so `Level_02` is flatter and plainer than the hand-built `Level_01`. Adding height per cell and deriving road pieces from the path would close the gap |
-| M-019 | idea | A third level, and more to build | todo | - | Two levels and three towers is thin. Candidates: a slowing tower (the unused buff system is already there for it), targeting choices (first/strongest), and a level that uses the water and snow as more than decoration |
+| M-018 | idea | Generated maps are flat | todo | - | The layout format carries no elevation, so generated maps are flatter than the hand-built `Level_01` with its hills. The road half of this is done: each biome has its own road tile. Height per cell is what is left |
+| M-020 | idea | More biomes and more doodads | todo | - | Three biomes and six doodads cover the trio the user asked for. The generators take a table of colours and a recipe of primitives, so tundra, jungle or a lava field is a table entry plus a recipe, not new art |
+| M-021 | concern | Level 3 is tuned by the bot only | todo | - | `enemyHealthScale` was settled by three bot runs per setting. The bot is not deterministic, and it plays better than a person. Needs a play-test |
+| M-019 | idea | More to build than three towers | todo | - | Three towers is thin. Candidates: a slowing tower (the unused buff system is already there for it), targeting choices (first/strongest), and a level that uses the water as more than decoration |
 
 ## Plans
 | Plan | Summary | Status |
@@ -39,6 +41,11 @@
 - 2026-12-12 The balance bot is not deterministic from run to run, even with a fixed seed. Judge a change on six runs, not three.
 - 2026-12-12 Build the player to a folder the user is not running from: overwriting a live player corrupts it mid-game.
 - 2026-12-12 Next stage is run as a phased plan ([plans/game-depth.md](plans/game-depth.md)) on branch `phased-game-depth`; new maps are generated into scene files from text layouts by an editor script.
+- 2026-12-12 Map art is generated from the mesh, not painted by hand: `BiomeTileMaker` rasterises the tile mesh in UV space to paint a biome's ground, road and water, and `DoodadMaker` builds doodad meshes from primitives with one shared palette texture. Both are editor scripts, run from `tools/`, and their output is committed.
+- 2026-12-12 Doodads get their black outline from an inverted hull (the mesh fattened, flipped and painted black), because the 2018 art has its outlines painted into the texture and these have no texture to paint.
+- 2026-12-12 Colours are mixed against the level's warm light, not in the abstract: a neutral grey renders pink in `Level_01`, so stone and ash are mixed cool on purpose.
+- 2026-12-12 A map declares its `biome` in its layout, and `LevelLayout` holds the table of which prefabs each biome uses. The table lives in the runtime class rather than the level builder so the scene tests read the same one.
+- 2026-12-12 Which doodad stands on a cell comes from a hash of the cell, so a map's scatter is fixed. The hash must mix its high bits down: on this grid column + row is always even, so any sum or xor of odd multiples picks the same doodad everywhere.
 
 ## Open questions
 - How hard should the levels be? The bot wins level 1 six times out of six and level 2 three times out of three with 1 to 5 HP left, but a person plays worse than the bot. This needs a play-test, not another bot run.

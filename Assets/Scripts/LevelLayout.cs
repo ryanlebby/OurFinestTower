@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,7 +6,7 @@ using UnityEngine;
 /// A map written as text: which hex holds what. Cells are "column,row" in the hex grid's
 /// doubled coordinates, where column + row is always even. Neighbours are (c, r+2) north,
 /// (c+1, r+1) north-east, (c+1, r-1) south-east, and so on. Everything inside the map that
-/// is not listed is grass; the path is dirt.
+/// is not listed is the biome's ground; the path is its road.
 /// Used by Assets/Editor/LevelBuilder.cs to generate a scene; see Assets/Levels/.
 /// </summary>
 [Serializable]
@@ -17,6 +17,93 @@ public class LevelLayout
     public const float RowStep = 1.2990381f;
 
     public string name = "";
+
+    /// <summary>
+    /// Which set of art the map is built from: grass (the 2018 look), desert, ash or swamp.
+    /// It decides the ground tile, the road, the colour of the water and what grows on the
+    /// cells listed in forest - cacti and boulders in a desert, reeds and stumps in a swamp.
+    /// Empty means grass.
+    /// </summary>
+    public string biome = "";
+
+    public static readonly string[] Biomes = { "grass", "desert", "ash", "swamp" };
+
+    /// <summary>The biome, lower case, with the empty default filled in.</summary>
+    public string BiomeOrGrass()
+    {
+        return string.IsNullOrEmpty(biome) ? "grass" : biome.Trim().ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// Which prefabs a biome is made of, by name. It lives here rather than in the level builder
+    /// because the tests read it too: one table, so a scene cannot disagree with its layout.
+    /// </summary>
+    public static string GroundTile(string biome)
+    {
+        switch (biome)
+        {
+            case "desert": return "Prefab_MapTile_Desert";
+            case "ash": return "Prefab_MapTile_Ash";
+            case "swamp": return "Prefab_MapTile_Swamp";
+            default: return "Prefab_MapTile_Grass";
+        }
+    }
+
+    public static string RoadTile(string biome)
+    {
+        switch (biome)
+        {
+            case "desert": return "Prefab_MapTile_DesertRoad";
+            case "ash": return "Prefab_MapTile_AshRoad";
+            case "swamp": return "Prefab_MapTile_SwampRoad";
+            default: return "Prefab_MapTile_Dirt";
+        }
+    }
+
+    public static string WaterTile(string biome)
+    {
+        switch (biome)
+        {
+            case "desert": return "Prefab_MapTile_Water_Desert";
+            case "ash": return "Prefab_MapTile_Water_Ash";
+            case "swamp": return "Prefab_MapTile_Water_Swamp";
+            default: return "Prefab_MapTile_Water";
+        }
+    }
+
+    public static string SnowTile()
+    {
+        return "Prefab_MapTile_Snow";
+    }
+
+    /// <summary>What grows on the cells the layout calls forest, in this biome.</summary>
+    public static string[] Scatter(string biome)
+    {
+        switch (biome)
+        {
+            case "desert": return new[] { "Prefab_Doodad_Cacti", "Prefab_Doodad_DesertRocks" };
+            case "ash": return new[] { "Prefab_Doodad_BurntTrunks", "Prefab_Doodad_Obsidian" };
+            case "swamp": return new[] { "Prefab_Doodad_Reeds", "Prefab_Doodad_Stumps" };
+            default: return new[] { "Prefab_Forest" };
+        }
+    }
+
+    /// <summary>
+    /// Which of them stands on one cell. The cell decides, so a map mixes its biome's scatter in
+    /// a fixed pattern rather than a different one every time it is built.
+    /// </summary>
+    public static string ScatterOn(string biome, Vector2Int cell)
+    {
+        var choices = Scatter(biome);
+
+        // The low bits are useless here: on this grid column + row is always even, so any sum or
+        // xor of odd multiples keeps that parity and every cell picks the same one. The shifts
+        // bring the high bits down, which do vary.
+        int hash = (cell.x * 73856093) ^ (cell.y * 19349663);
+        hash = (hash ^ (hash >> 16)) * 0x45d9f3b;
+        hash = hash ^ (hash >> 16);
+        return choices[(hash & 0x7fffffff) % choices.Length];
+    }
 
     /// <summary>The map covers columns 0..cols and rows -rows..rows.</summary>
     public int cols = 12;
@@ -100,6 +187,8 @@ public class LevelLayout
 
         if (string.IsNullOrEmpty(name)) problems.Add("no name");
         if (cols < 2 || rows < 2) problems.Add("the map is too small");
+        if (System.Array.IndexOf(Biomes, BiomeOrGrass()) < 0)
+            problems.Add("biome: '" + biome + "' is not one of " + string.Join(", ", Biomes));
 
         var pathCells = ParseCells(path, problems, "path");
         if (pathCells.Count < 2)
