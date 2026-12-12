@@ -329,6 +329,70 @@ public static class TileSheetRenderer
             EditorApplication.Exit(0);
     }
 
+    /// <summary>
+    /// The Ballista at four moments of its firing clip, left to right, by sampling the generated
+    /// animation rather than playing it. If the string and the bow do not move across these four,
+    /// the clip is not driving the parts it names.
+    /// Run with -executeMethod TileSheetRenderer.RenderBallistaShot.
+    /// </summary>
+    public static void RenderBallistaShot()
+    {
+        EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
+        ClearMap();
+
+        var ground = Load(TileFolder + "Prefab_MapTile_Grass.prefab");
+        var towerBase = Load("Assets/Prefabs 2.0/Map Stuff/Decorations/TowerBase 1/Prefab_TowerBase1.prefab");
+        var prefab = Load("Assets/Prefabs 2.0/Towers/Generated/Prefab_Tower_Ballista_Gen.prefab");
+        var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(
+            "Assets/Prefabs 2.0/Towers/Generated/Anim_Ballista_Fire.anim");
+
+        if (prefab == null || clip == null)
+        {
+            Debug.LogError("[TileSheet] no ballista or no Fire clip to sample");
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+            return;
+        }
+
+        // Spanned, and loosed: the two moments that say whether the clip drives the parts.
+        float[] moments = { 0f, 0.06f };
+
+        AnimationMode.StartAnimationMode();
+        for (int i = 0; i < moments.Length; i++)
+        {
+            int column = i * 2;
+            for (int row = -2; row <= 2; row += 2)
+                Place(ground, column, row, 0f);
+            Place(towerBase, column, 0, 0f);
+
+            var tower = Place(prefab, column, 0, 1.5f);
+            // Turned side on, so the string and the kick are across the frame rather than into it.
+            tower.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+
+            // The clip drives the children of the object the Animator sits on, which is the bow,
+            // not the root: sampling the root would look for "String" one level too high.
+            var bow = tower.transform.Find("Ballista");
+            AnimationMode.BeginSampling();
+            AnimationMode.SampleAnimationClip(bow.gameObject, clip, moments[i]);
+            AnimationMode.EndSampling();
+        }
+
+        var camera = Camera.main;
+        camera.transform.rotation = Quaternion.Euler(10f, 0f, 0f);
+        camera.orthographic = true;
+        camera.orthographicSize = 1.75f;
+        camera.transform.position = new Vector3(1f * ColumnStep, 2.65f, 0f)
+                                    - camera.transform.rotation * Vector3.forward * 60f;
+
+        Directory.CreateDirectory(Out);
+        Shoot(camera, Out + "ballista-shot.png", 1500, 700);
+        AnimationMode.StopAnimationMode();
+
+        Debug.Log("[TileSheet] rendered the ballista's shot at " + moments.Length + " moments");
+
+        if (Application.isBatchMode)
+            EditorApplication.Exit(0);
+    }
+
     /// <summary>What stands on the ground in each biome, and what its water looks like.</summary>
     static string[] ScatterFor(string biome)
     {

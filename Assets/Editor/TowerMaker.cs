@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 
 /// <summary>
@@ -139,7 +140,7 @@ public static class TowerMaker
         // at the object's own origin, so sliding the object in Z draws and looses it.
         var cord = new LowPoly.Shape(Swatches);
         foreach (float side in new[] { -1f, 1f })
-            cord.Beam(Vector3.zero, new Vector3(side * 0.74f, 0f, 0.16f) - new Vector3(0f, 0f, -0.34f), 0.024f, Cord);
+            cord.Beam(Vector3.zero, new Vector3(side * 0.74f, 0f, 0.16f) - new Vector3(0f, 0f, -0.34f), 0.015f, Cord);
         Part("String", Save("Ballista_String", cord), bow.transform, new Vector3(0f, 0.04f, -0.34f));
 
         var spawn = new GameObject("SpawnPoint");
@@ -147,7 +148,11 @@ public static class TowerMaker
         spawn.transform.localPosition = new Vector3(0f, 0.13f, 0.66f);
 
         var ballista = bow.AddComponent<Ballista>();
-        bow.AddComponent<Animator>();
+        var animator = bow.AddComponent<Animator>();
+        animator.applyRootMotion = false;
+        // Without this a tower off the edge of the view stops animating and comes back mid-shot.
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        animator.runtimeAnimatorController = FiringAnimation();
         var range = bow.AddComponent<SphereCollider>();
         range.isTrigger = true;
         range.radius = 0.5f;
@@ -211,6 +216,7 @@ public static class TowerMaker
         var orbSpin = focal.AddComponent<Rotate_Y>();
         orbSpin.Y = true;
         orbSpin.speed = 42f;
+        focal.AddComponent<Hover>().height = 0.09f;
 
         // Four shards, orbiting the orb and turning as they go.
         var shard = new LowPoly.Shape(Swatches);
@@ -231,6 +237,10 @@ public static class TowerMaker
             var turn = crystal.AddComponent<Rotate_Y>();
             turn.Y = true;
             turn.speed = 90f;
+
+            var bob = crystal.AddComponent<Hover>();
+            bob.height = 0.11f;
+            bob.rate = 0.42f;
         }
 
         var mystic = root.AddComponent<Mystic>();
@@ -307,6 +317,73 @@ public static class TowerMaker
         CopyTowerSettings(fire, OldFolder + "Fire Tower/PREFAB Tower_Fire.prefab", null);
 
         Finish(root, "Prefab_Tower_Fire_Gen");
+    }
+
+    /// <summary>
+    /// Writes the Ballista's two clips and the controller that plays them, so no part of this is
+    /// hand-authored in the editor.
+    ///
+    /// <see cref="Ballista"/> calls anim.Play("Fire") and, separately, refuses to reload while
+    /// anim.GetCurrentAnimatorStateInfo(0).IsName("Fire"). So there have to be exactly two states,
+    /// the firing one has to be called "Fire", and it has to leave by itself when the clip ends -
+    /// a Fire state with no way out would hold the tower at one shot forever.
+    /// </summary>
+    static RuntimeAnimatorController FiringAnimation()
+    {
+        // Where the string sits when the bow is spanned, and where it stops when it is loosed.
+        const float Drawn = -0.34f;
+        const float Loosed = -0.02f;
+
+        var idle = new AnimationClip { name = "Idle", frameRate = 60f };
+        idle.SetCurve("String", typeof(Transform), "m_LocalPosition.z", AnimationCurve.Constant(0f, 1f, Drawn));
+        idle.SetCurve("Bow", typeof(Transform), "m_LocalPosition.z", AnimationCurve.Constant(0f, 1f, 0f));
+        Write(idle, "Anim_Ballista_Idle");
+
+        var fire = new AnimationClip { name = "Fire", frameRate = 60f };
+
+        // The string goes first and fast, overshoots a little, then is winched back.
+        fire.SetCurve("String", typeof(Transform), "m_LocalPosition.z", new AnimationCurve(
+            new Keyframe(0f, Drawn),
+            new Keyframe(0.05f, Loosed),
+            new Keyframe(0.11f, Loosed - 0.03f),
+            new Keyframe(0.55f, Drawn)));
+
+        // And the whole bow kicks back against its own stand.
+        fire.SetCurve("Bow", typeof(Transform), "m_LocalPosition.z", new AnimationCurve(
+            new Keyframe(0f, 0f),
+            new Keyframe(0.05f, -0.12f),
+            new Keyframe(0.30f, 0f)));
+        Write(fire, "Anim_Ballista_Fire");
+
+        string path = Folder + "Ballista.controller";
+        AssetDatabase.DeleteAsset(path);
+        var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+        var machine = controller.layers[0].stateMachine;
+
+        var waiting = machine.AddState("Idle");
+        waiting.motion = idle;
+        machine.defaultState = waiting;
+
+        var shooting = machine.AddState("Fire");
+        shooting.motion = fire;
+
+        var back = shooting.AddTransition(waiting);
+        back.hasExitTime = true;
+        back.exitTime = 1f;
+        back.duration = 0f;
+
+        return controller;
+    }
+
+    static void Write(AnimationClip clip, string name)
+    {
+        var settings = AnimationUtility.GetAnimationClipSettings(clip);
+        settings.loopTime = clip.name == "Idle";
+        AnimationUtility.SetAnimationClipSettings(clip, settings);
+
+        string path = Folder + name + ".anim";
+        AssetDatabase.DeleteAsset(path);
+        AssetDatabase.CreateAsset(clip, path);
     }
 
     // ---------------------------------------------------------------- shared
