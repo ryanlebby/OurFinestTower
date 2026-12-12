@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
@@ -14,6 +14,10 @@ public class GameOverPanel : MonoBehaviour
     public Text Subtitle { get; private set; }
     public Text ButtonLabel { get; private set; }
     public Button RestartButton { get; private set; }
+
+    /// <summary>Only shown after a win, and only when there is a level after this one.</summary>
+    public Button NextLevelButton { get; private set; }
+    public Button MenuButton { get; private set; }
     public bool IsShowing { get { return content != null && content.activeSelf; } }
 
     private GameObject content;
@@ -38,6 +42,15 @@ public class GameOverPanel : MonoBehaviour
         panel.ButtonLabel = panel.RestartButton.GetComponentInChildren<Text>();
         panel.RestartButton.onClick.AddListener(() => GameManager.Instance.Restart());
 
+        panel.NextLevelButton = UIBuilder.AddButton(parent, "Next level", new Vector2(170, 46), new Vector2(0, -114), new Color(0.25f, 0.5f, 0.7f));
+        panel.NextLevelButton.name = "Btn_NextLevel";
+        panel.NextLevelButton.onClick.AddListener(panel.LoadNextLevel);
+        panel.NextLevelButton.gameObject.SetActive(false);
+
+        panel.MenuButton = UIBuilder.AddButton(parent, "Main menu", new Vector2(170, 38), new Vector2(0, -168), new Color(0.3f, 0.32f, 0.38f));
+        panel.MenuButton.name = "Btn_MainMenu";
+        panel.MenuButton.onClick.AddListener(GameManager.LoadMainMenu);
+
         root.transform.SetAsLastSibling();
         panel.content.SetActive(false);
         return panel;
@@ -53,6 +66,20 @@ public class GameOverPanel : MonoBehaviour
     {
         if (subscribedTo != null)
             subscribedTo.StateChanged -= OnStateChanged;
+    }
+
+    /// <summary>The level after this one, or null (the last level, or a scene with no entry).</summary>
+    public LevelDef NextLevel()
+    {
+        var gm = GameManager.Instance;
+        return gm == null || gm.Levels == null || gm.Level == null ? null : gm.Levels.Next(gm.Level.id);
+    }
+
+    public void LoadNextLevel()
+    {
+        var next = NextLevel();
+        if (next != null)
+            GameManager.LoadLevel(next.scene);
     }
 
     void OnStateChanged(GameManager.GameState state)
@@ -74,6 +101,12 @@ public class GameOverPanel : MonoBehaviour
                 : "The castle stands!";
             ButtonLabel.text = "Play Again";
         }
+
+        bool showNext = state == GameManager.GameState.Victory && NextLevel() != null;
+        NextLevelButton.gameObject.SetActive(showNext);
+
+        // Close the gap when there is no next level to offer.
+        ((RectTransform)MenuButton.transform).anchoredPosition = new Vector2(0, showNext ? -168 : -114);
 
         content.SetActive(state != GameManager.GameState.Playing);
         if (IsShowing)

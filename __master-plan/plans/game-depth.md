@@ -1,8 +1,8 @@
 # Game depth: tower upgrades, a third tower, level select and a second map
 
 ## Start here
-- Status: phases 1 to 4 of 7 done (2026-12-12). Phase 5 not started.
-- Next action: Start Phase 5, step 5.1 (rename the scene to Level_01, then menus and level select).
+- Status: phases 1 to 5 of 7 done (2026-12-12). Phase 6 not started.
+- Next action: Start Phase 6, step 6.1 (read how Level_01 is put together, then write the level builder).
 - Recommended model for the next phase: Sonnet (phase 1 ran on Opus 5 at the user's go-ahead)
 - Branch: `phased-game-depth` (branched from master at 8393715)
 
@@ -10,8 +10,8 @@
 Turn the one-level prototype into a small game with choices in it. Done means: towers can be upgraded and sold from the radial menu; a third tower (Fire) and one new enemy are in play; there is a main menu with level select, a pause menu and a second map; both levels are tuned with the bot so that a win takes some thought; tower numbers live in a data file; and the Windows build contains all of it. The user's only jobs stay the same: "play and give feedback".
 
 ## Progress
-- Phases done: 4 of 7
-- Steps done: 28 of 48
+- Phases done: 5 of 7
+- Steps done: 36 of 48
 
 ## How the work is checked (applies to every phase)
 - Close the Unity editor first. `bash tools/smoke-test.sh` must exit 0 at the end of every phase (16 tests today; each phase adds its own).
@@ -89,18 +89,18 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - Recommended model: Sonnet
 - Why this tier: code-built UI following the existing `UIBuilder` pattern; scene creation is one editor script.
 - Done when: the game starts in a main menu; level 1 is playable from it; winning unlocks the next entry and offers "Next level" when there is one; Escape opens a pause menu (Resume, Restart, Main menu); a speed button switches 1x / 2x; progress survives a restart of the game; tests cover the flow.
-- Status: not started
+- Status: done (see Results)
 
 | # | Step | Status |
 |---|------|--------|
-| 5.1 | Rename the scene `hexGRidTest` to `Level_01` with `git mv` (scene, its `.meta`, the lighting settings folder and asset, and the wave file to `Waves/Level_01.json`). Update build settings, tests, tools and the master plan. Confirm no GUID changed. | not started |
-| 5.2 | `Assets/Resources/Levels/levels.json`: ordered list of `{id, scene, title, blurb}`. `LevelCatalog` loader plus `Progress` (static: `IsUnlocked(id)`, `MarkWon(id)`, best castle HP per level; stored in `PlayerPrefs`; `Progress.ResetAll()` for tests). Edit-mode tests for both. | not started |
-| 5.3 | Editor method `SceneBuilder.BuildMainMenu` creates `Assets/Scenes/MainMenu.unity` in batch mode (camera with a solid colour, EventSystem, Canvas, a `MainMenu` component) and makes it scene 0 in the build settings. `MainMenu` builds its UI in code: title, one button per level (locked ones greyed, best result shown), Quit. | not started |
-| 5.4 | [GameOverPanel.cs](../../Assets/Scripts/UI/GameOverPanel.cs): on Victory call `Progress.MarkWon`, and add "Next level" (only when one exists) and "Main menu" beside the existing button. `GameManager` gains `LoadLevel(scene)` and `LoadMainMenu()`; both reset `Time.timeScale`. | not started |
-| 5.5 | `PauseMenu` (code-built): Escape toggles it when no radial menu is open; it sets `Time.timeScale = 0` and offers Resume, Restart, Main menu. Make sure Escape closing the radial menu does not also open the pause menu in the same frame. | not started |
-| 5.6 | Speed button in the HUD (top right, under the gold): toggles `Time.timeScale` between 1 and 2 while playing; pause and game over override it and it resets on scene load. | not started |
-| 5.7 | Play-mode test `MenuFlowTest`: menu lists the levels with level 1 unlocked; starting level 1 loads it; a win unlocks the next entry; pause stops the clock and resume restores the chosen speed. Point the existing tests at `Level_01` by name instead of build index 0. | not started |
-| 5.8 | Smoke test, screenshots of the menu, pause and victory screens, build, save. | not started |
+| 5.1 | Rename the scene `hexGRidTest` to `Level_01` with `git mv` (scene, its `.meta`, the lighting settings folder and asset, and the wave file to `Waves/Level_01.json`). Update build settings, tests, tools and the master plan. Confirm no GUID changed. | done |
+| 5.2 | `Assets/Resources/Levels/levels.json`: ordered list of `{id, scene, title, blurb}`. `LevelCatalog` loader plus `Progress` (static: `IsUnlocked(id)`, `MarkWon(id)`, best castle HP per level; stored in `PlayerPrefs`; `Progress.ResetAll()` for tests). Edit-mode tests for both. | done |
+| 5.3 | Editor method `SceneBuilder.BuildMainMenu` creates `Assets/Scenes/MainMenu.unity` in batch mode (camera with a solid colour, EventSystem, Canvas, a `MainMenu` component) and makes it scene 0 in the build settings. `MainMenu` builds its UI in code: title, one button per level (locked ones greyed, best result shown), Quit. | done |
+| 5.4 | [GameOverPanel.cs](../../Assets/Scripts/UI/GameOverPanel.cs): on Victory call `Progress.MarkWon`, and add "Next level" (only when one exists) and "Main menu" beside the existing button. `GameManager` gains `LoadLevel(scene)` and `LoadMainMenu()`; both reset `Time.timeScale`. | done |
+| 5.5 | `PauseMenu` (code-built): Escape toggles it when no radial menu is open; it sets `Time.timeScale = 0` and offers Resume, Restart, Main menu. Make sure Escape closing the radial menu does not also open the pause menu in the same frame. | done |
+| 5.6 | Speed button in the HUD (top right, under the gold): toggles `Time.timeScale` between 1 and 2 while playing; pause and game over override it and it resets on scene load. | done |
+| 5.7 | Play-mode test `MenuFlowTest`: menu lists the levels with level 1 unlocked; starting level 1 loads it; a win unlocks the next entry; pause stops the clock and resume restores the chosen speed. Point the existing tests at `Level_01` by name instead of build index 0. | done |
+| 5.8 | Smoke test, screenshots of the menu, pause and victory screens, build, save. | done |
 
 ### Phase 6: Level builder and the second map
 - Recommended model: Opus
@@ -143,6 +143,15 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - 2026-12-12: Out of scope for this plan: sound and music, new art, more than two levels, platforms other than Windows, tower targeting modes (first / strongest), and the unused buff system (candidates for the next plan: a slowing tower would use it).
 
 ## Results
+
+### Phase 5 (done 2026-12-12; commit: "Phase 5: main menu, level select, pause and a speed button" on this branch)
+The game opens on a title screen now. `hexGRidTest` became `Level_01` (scene, lighting data and wave file all moved with `git mv`, so no GUID changed), and [MainMenu.unity](../../Assets/Scenes/MainMenu.unity) was generated by [SceneBuilder.cs](../../Assets/Editor/SceneBuilder.cs) in batch mode: a camera, an event system and one component that builds the whole menu in code. It is scene 0, so the build starts there.
+
+[Levels.cs](../../Assets/Scripts/Levels.cs) holds the level list ([levels.json](../../Assets/Resources/Levels/levels.json): id, scene, title, blurb and an optional purse for the level) and `Progress`, which keeps wins and the best health left in `PlayerPrefs`, so it survives closing the game. A level is unlocked once the one before it is won; the first is always open. Winning marks progress in `GameManager.EndGame`, and the end-of-game panel offers "Next level" (only when there is one) and "Main menu" beside Play Again.
+
+Also added: a pause menu on Escape (Resume, Restart, Main menu) that stops the clock, and a speed button that switches between x1 and x2. Escape closes the radial menu first, so it takes a second press to pause; pausing and losing both override the speed button, which returns to the chosen speed on resume.
+
+Verified: 50 tests pass (28 edit-mode, 22 play-mode). New `LevelCatalogTests` (parsing, order, validation, unlocking, best-result keeping, and that every level's scene is in the build with a wave file, the menu first) and `MenuFlowTest` (the menu lists the levels with only the first open, starting one loads it, a win is remembered and offers what comes next, pause stops the clock and resume restores the chosen speed). Screenshots `mainmenu.png`, `victory-next.png` and `paused.png` checked by eye; the first pass had the blurb written across the level's name and a gap where the missing "Next level" button had been, both fixed. Windows build succeeded, 161 MB.
 
 ### Phase 4 (done 2026-12-12; commit: "Phase 4: eight waves, a smarter bot, and a balance pass" on this branch)
 Level 1 is eight waves now (5, 10, 10, 20, 27, 32, 41 and 81 units), ending with everything at once. The bot plays three seeded games per run and reports each one plus min, mean and max, and it has three strategies, chosen with `BALANCE_BOT`: `build-only` (never upgrades), `upgrader` (the default: spreads six towers, then buys whichever is cheaper, a new tower or a level) and `mixed` (the same with Fire towers in its build order). `BALANCE_LEVEL` picks the scene, ready for level 2.

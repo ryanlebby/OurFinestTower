@@ -10,7 +10,7 @@ namespace OurFinestTower.Tests
     /// <summary>Wave mode: clearing every wave wins; units that reach the castle cost HP and leave the field.</summary>
     public class WaveTest
     {
-        const string SceneName = "hexGRidTest";
+        const string SceneName = "Level_01";
 
         [TearDown]
         public void TearDown()
@@ -41,7 +41,7 @@ namespace OurFinestTower.Tests
         {
             yield return LoadScene();
             var spawner = Object.FindFirstObjectByType<UnitSpawner>();
-            Assert.IsTrue(spawner.WaveMode, "Resources/Waves/hexGRidTest.json was not loaded");
+            Assert.IsTrue(spawner.WaveMode, "Resources/Waves/Level_01.json was not loaded");
             Assert.Greater(spawner.TotalWaves, 0);
             Assert.IsTrue(Object.FindFirstObjectByType<WaveDisplay>().gameObject.activeSelf, "wave HUD hidden");
         }

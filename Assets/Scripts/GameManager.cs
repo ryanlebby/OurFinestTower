@@ -24,6 +24,14 @@ public class GameManager : MonoBehaviour {
     /// <summary>What towers cost and what they do (Resources/Balance/towers.json).</summary>
     public TowerCatalog Towers { get; private set; }
 
+    /// <summary>The levels and their order (Resources/Levels/levels.json).</summary>
+    public LevelCatalog Levels { get; private set; }
+
+    /// <summary>This scene's entry in the level catalog, or null if it has none.</summary>
+    public LevelDef Level { get; private set; }
+
+    public const string MainMenuScene = "MainMenu";
+
     public int Gold { get; private set; }
 
     // Awake, not Start: other scripts may use Instance in their Start.
@@ -32,7 +40,11 @@ public class GameManager : MonoBehaviour {
         Time.timeScale = 1f;
         Economy = EconomySettings.Load();
         Towers = TowerCatalog.Load();
-        Gold = Economy.startingGold;
+        Levels = LevelCatalog.Load();
+        Level = Levels.ForScene(SceneManager.GetActiveScene().name);
+
+        // A level may carry its own purse; 0 means "use the figure in economy.json".
+        Gold = Level != null && Level.startingGold > 0 ? Level.startingGold : Economy.startingGold;
     }
 
     public bool CanAfford(int cost)
@@ -74,6 +86,12 @@ public class GameManager : MonoBehaviour {
 
         State = result;
         Time.timeScale = 0f;
+
+        if (result == GameState.Victory && Level != null)
+        {
+            var castle = FindFirstObjectByType<PlayerBase>();
+            Progress.MarkWon(Level.id, castle != null ? castle.CurrentHealth : 0);
+        }
         Debug.Log("Game over: " + result);
 
         if (StateChanged != null)
@@ -85,6 +103,20 @@ public class GameManager : MonoBehaviour {
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    /// <summary>Loads another level by scene name.</summary>
+    public static void LoadLevel(string sceneName)
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(sceneName);
+    }
+
+    /// <summary>Back to the title screen.</summary>
+    public static void LoadMainMenu()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(MainMenuScene);
     }
 
     public UnitPath GetUnitPath()

@@ -10,7 +10,7 @@ namespace OurFinestTower.Tests
     /// <summary>Upgrading and selling towers, through TowerActions and through the radial menu (M-014).</summary>
     public class UpgradeSellTest
     {
-        const string SceneName = "hexGRidTest";
+        const string SceneName = "Level_01";
 
         TowerBase FreeBase()
         {

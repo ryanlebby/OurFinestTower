@@ -14,7 +14,7 @@ namespace OurFinestTower.Tests
     /// Not a pass/fail test: a bot plays a level fast-forwarded, several seeded runs in a row,
     /// and writes Logs/SmokeTest/balance.txt (HP, gold and towers per wave, then a summary).
     /// Run it with tools/balance-report.sh. Three environment variables steer it:
-    ///   BALANCE_LEVEL  scene name, default hexGRidTest
+    ///   BALANCE_LEVEL  scene name, default Level_01
     ///   BALANCE_BOT    build-only | upgrader | mixed, default upgrader
     ///   BALANCE_SEEDS  comma separated, default 1,2,3
     /// Seeding makes runs repeatable enough to compare settings; frame timing still varies a
@@ -83,7 +83,7 @@ namespace OurFinestTower.Tests
         [Timeout(1800000)]
         public IEnumerator GreedyBotPlaysFullLevel()
         {
-            string level = Env("BALANCE_LEVEL", "hexGRidTest");
+            string level = Env("BALANCE_LEVEL", "Level_01");
             string bot = Env("BALANCE_BOT", "upgrader");
             var seeds = Env("BALANCE_SEEDS", "1,2,3").Split(',')
                 .Select(s => int.Parse(s.Trim())).ToArray();

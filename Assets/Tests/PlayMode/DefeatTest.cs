@@ -9,7 +9,7 @@ namespace OurFinestTower.Tests
     /// <summary>Castle at 0 HP ends the game with a Defeat panel; Restart reloads a fresh game.</summary>
     public class DefeatTest
     {
-        const string SceneName = "hexGRidTest";
+        const string SceneName = "Level_01";
 
         [TearDown]
         public void TearDown()

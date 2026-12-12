@@ -6,5 +6,10 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/hexGRidTest.unity
+    path: Assets/Scenes/MainMenu.unity
+    guid: ed2fef8ef0343fe4b98ad6589ac75995
+  - enabled: 1
+    path: Assets/Scenes/Level_01.unity
     guid: 5b982f5fa00b08d4c9de68ae3a1ae5e4
+  m_configObjects: {}
+  m_UseUCBPForAssetBundles: 0

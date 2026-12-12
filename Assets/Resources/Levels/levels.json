@@ -1,0 +1,11 @@
+{
+    "levels": [
+        {
+            "id": "level-01",
+            "scene": "Level_01",
+            "title": "The Castle Road",
+            "blurb": "Eight waves follow the road to the keep.",
+            "startingGold": 0
+        }
+    ]
+}

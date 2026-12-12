@@ -10,7 +10,7 @@ namespace OurFinestTower.Tests
     /// <summary>The Fire tower burns everything in range at once, and the Sphere unit works (M-015).</summary>
     public class FireTowerTest
     {
-        const string SceneName = "hexGRidTest";
+        const string SceneName = "Level_01";
 
         FireTower PlaceFireTower()
         {

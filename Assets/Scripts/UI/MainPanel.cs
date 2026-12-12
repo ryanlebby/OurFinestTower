@@ -18,7 +18,9 @@ public class MainPanel : MonoBehaviour {
         {
             WaveDisplay.Create(canvas.rootCanvas);
             GoldDisplay.Create(canvas.rootCanvas);
+            SpeedButton.Create(canvas.rootCanvas);
             RadialMenu.Create(canvas.rootCanvas);
+            PauseMenu.Create(canvas.rootCanvas);
             GameOverPanel.Create(canvas.rootCanvas); // last, so it draws on top
             StripSidePanel();
         }

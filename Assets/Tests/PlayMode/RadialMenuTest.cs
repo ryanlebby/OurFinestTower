@@ -9,7 +9,7 @@ namespace OurFinestTower.Tests
 {
     public class RadialMenuTest
     {
-        const string SceneName = "hexGRidTest";
+        const string SceneName = "Level_01";
 
         [UnityTest]
         public IEnumerator OpenOnFreeBase_ChoosingATowerBuildsItThere()

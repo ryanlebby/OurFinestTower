@@ -10,7 +10,7 @@ namespace OurFinestTower.Tests
     /// <summary>Gold: starting gold, tower costs, kill rewards and the tower buttons.</summary>
     public class EconomyTest
     {
-        const string SceneName = "hexGRidTest";
+        const string SceneName = "Level_01";
 
         [TearDown]
         public void TearDown()

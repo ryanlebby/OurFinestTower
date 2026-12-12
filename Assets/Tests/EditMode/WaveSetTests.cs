@@ -61,8 +61,8 @@ namespace OurFinestTower.Tests
         [Test]
         public void ShippedLevelWavesAreValid()
         {
-            var set = WaveSet.LoadForLevel("hexGRidTest");
-            Assert.IsNotNull(set, "Resources/Waves/hexGRidTest.json missing");
+            var set = WaveSet.LoadForLevel("Level_01");
+            Assert.IsNotNull(set, "Resources/Waves/Level_01.json missing");
 
             var problems = set.Validate(UnitNamesFromPrefabs());
             Assert.IsEmpty(problems, string.Join("\n", problems));

@@ -13,7 +13,7 @@ namespace OurFinestTower.Tests
     /// </summary>
     public class TowerStatsTest
     {
-        const string SceneName = "hexGRidTest";
+        const string SceneName = "Level_01";
 
         Tower PlaceOne(string towerName)
         {

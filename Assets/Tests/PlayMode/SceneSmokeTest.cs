@@ -17,7 +17,7 @@ namespace OurFinestTower.Tests
     /// </summary>
     public class SceneSmokeTest
     {
-        const string SceneName = "hexGRidTest";
+        const string SceneName = "Level_01";
         static readonly float[] ShotTimes = { 2f, 10f, 20f, 30f };
 
         readonly List<string> problems = new List<string>();

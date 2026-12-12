@@ -14,7 +14,7 @@ public static class Phase3Setup
     const string FirePrefab = "Assets/Prefabs 2.0/Towers/Fire Tower/PREFAB Tower_Fire.prefab";
     const string SpherePrefab = "Assets/Prefabs 2.0/Units/Geometric/Unit_Sphere.prefab";
     const string FireScript = "Assets/Scripts/Towers/FireTower.cs";
-    const string Scene = "Assets/Scenes/hexGRidTest.unity";
+    const string Scene = "Assets/Scenes/Level_01.unity";
 
     [MenuItem("Tools/Our Finest Tower/Set up Fire tower and Sphere unit")]
     public static void Run()
