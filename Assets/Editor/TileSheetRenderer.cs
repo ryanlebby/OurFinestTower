@@ -162,6 +162,7 @@ public static class TileSheetRenderer
             scatter = new[] { Load("Assets/Prefabs 2.0/Map Stuff/Decorations/Forest/Prefab_Forest.prefab") };
 
         var road = new[] { "0,0", "1,1", "2,2", "3,1", "4,0", "5,-1", "6,-2" };
+        var hills = new Dictionary<string, int> { { "0,2", 1 }, { "1,3", 2 }, { "2,4", 3 }, { "3,3", 2 }, { "1,-1", 1 } };
         var pond = new[] { "1,-3", "2,-4", "3,-3", "2,-2" };
         var trees = new[] { "0,4", "1,3", "4,4", "5,3", "6,2" };
         var bases = new[] { "2,0", "4,2" };
@@ -178,12 +179,22 @@ public static class TileSheetRenderer
                            : System.Array.IndexOf(pond, cell) >= 0 ? water
                            : ground;
 
-                Place(prefab, column, row, prefab == water ? -0.5f : 0f);
+                int height;
+                hills.TryGetValue(cell, out height);
+                var cliff = Load(TileFolder + LevelLayout.CliffTile(biome.ToLower()) + ".prefab");
+                for (int step = 0; step < height; step++)
+                    Place(cliff, column, row, step);
+
+                Place(prefab, column, row, prefab == water ? -0.5f : height);
             }
         }
 
         for (int i = 0; i < trees.Length; i++)
-            Place(scatter[i % scatter.Length], Column(trees[i]), Row(trees[i]), TileTop);
+        {
+            int height;
+            hills.TryGetValue(trees[i], out height);
+            Place(scatter[i % scatter.Length], Column(trees[i]), Row(trees[i]), TileTop + height);
+        }
         foreach (var cell in bases)
             Place(towerBase, Column(cell), Row(cell), 0f);
     }
@@ -297,7 +308,15 @@ public static class TileSheetRenderer
                 }
             }
 
-            Shoot(Camera.main, Out + "level-" + biome + ".png", 1280, 720);
+            var camera = Camera.main;
+            Shoot(camera, Out + "level-" + biome + ".png", 1280, 720);
+
+            // And again close in on the southern massif, at about the zoom the game is played at:
+            // framing a whole map leaves a step of height only a dozen pixels tall.
+            var massif = new Vector3(7f * ColumnStep, 0f, -7f * RowStep);
+            camera.orthographicSize *= 0.45f;
+            camera.transform.position = massif - camera.transform.rotation * Vector3.forward * 60f;
+            Shoot(camera, Out + "level-" + biome + "-close.png", 1280, 720);
         }
 
         Debug.Log("[TileSheet] previewed " + biomes.Length + " biomes on the sample level");

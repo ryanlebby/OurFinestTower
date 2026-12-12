@@ -41,6 +41,27 @@ public static class BiomeTileMaker
         public Color Water;         // standing water in this biome
         public Color Road;          // where feet have worn the ground through
         public Color RoadDark;
+        public Color Cliff;         // the face of a hill, under the tile on top
+        public Color CliffDark;
+
+        /// <summary>
+        /// The same biome as bare rock, for the tiles stacked under a raised one. Only their
+        /// sides show, so the top is rock too and nothing spills over the rim: a column of these
+        /// reads as one cliff face rather than as a pile of lids.
+        /// </summary>
+        public Biome AsCliff()
+        {
+            // Nearly flat in tone on purpose. The side pattern repeats identically on every tile
+            // of a stack, so the more blotching it carries the more a hill looks like a pile of
+            // pancakes instead of one rock face. Level_01's dirt columns are almost plain brown.
+            return new Biome {
+                Name = Name + "Cliff",
+                Ground = Cliff, GroundDark = CliffDark,
+                Rock = Cliff, RockDark = CliffDark,
+                Fleck = CliffDark, FleckChance = 0f,
+                Spill = 0f, Roughness = Roughness, Grain = Grain * 0.3f,
+            };
+        }
 
         /// <summary>The same biome with its top faces worn down to a path.</summary>
         public Biome AsRoad()
@@ -65,6 +86,7 @@ public static class BiomeTileMaker
             Spill = 0.16f, Roughness = 0.5f, Grain = 0.55f,
             Water = new Color(0.09f, 0.42f, 0.44f),   // an oasis, clear over pale sand
             Road = new Color(0.58f, 0.42f, 0.22f), RoadDark = new Color(0.44f, 0.31f, 0.16f),
+            Cliff = new Color(0.56f, 0.36f, 0.22f), CliffDark = new Color(0.41f, 0.25f, 0.15f),
         },
         new Biome {
             Name = "Ash",
@@ -74,6 +96,7 @@ public static class BiomeTileMaker
             Spill = 0.22f, Roughness = 1.0f, Grain = 0.75f,
             Water = new Color(0.14f, 0.16f, 0.19f),   // cold, ash-choked slate
             Road = new Color(0.11f, 0.09f, 0.10f), RoadDark = new Color(0.06f, 0.05f, 0.06f),
+            Cliff = new Color(0.14f, 0.14f, 0.17f), CliffDark = new Color(0.08f, 0.08f, 0.10f),
         },
         new Biome {
             Name = "Swamp",
@@ -83,6 +106,7 @@ public static class BiomeTileMaker
             Spill = 0.30f, Roughness = 0.9f, Grain = 1.0f,
             Water = new Color(0.15f, 0.20f, 0.14f),   // standing peat water
             Road = new Color(0.46f, 0.35f, 0.21f), RoadDark = new Color(0.30f, 0.22f, 0.13f),
+            Cliff = new Color(0.28f, 0.22f, 0.15f), CliffDark = new Color(0.18f, 0.14f, 0.10f),
         },
     };
 
@@ -104,6 +128,9 @@ public static class BiomeTileMaker
             // right on a green map and reads as a clay road dropped on ash or on sand.
             if (biome.Road != default(Color))
                 MakeTile(mesh, biome.AsRoad());
+
+            // What a hill is built out of: the body of the stack under a raised tile.
+            MakeTile(mesh, biome.AsCliff());
 
             MakeWater(biome);
         }

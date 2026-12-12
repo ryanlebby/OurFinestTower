@@ -71,6 +71,18 @@ public class LevelLayout
         }
     }
 
+    /// <summary>What the stack under a raised tile is built from.</summary>
+    public static string CliffTile(string biome)
+    {
+        switch (biome)
+        {
+            case "desert": return "Prefab_MapTile_DesertCliff";
+            case "ash": return "Prefab_MapTile_AshCliff";
+            case "swamp": return "Prefab_MapTile_SwampCliff";
+            default: return "Prefab_MapTile_Dirt";   // what Level_01 builds its hills from
+        }
+    }
+
     public static string SnowTile()
     {
         return "Prefab_MapTile_Snow";
@@ -114,6 +126,16 @@ public class LevelLayout
 
     /// <summary>Hexes that units walk to, in order. The first is where they appear.</summary>
     public List<string> waypoints = new List<string>();
+
+    /// <summary>
+    /// Cells that stand above the ground, written "column,row=height" with a height of 1 to 4.
+    /// A raised cell is a stack, the way the hand-built Level_01 does it: the biome's cliff tile
+    /// at every step from the ground up, and the cell's own tile on top. The road and the tower
+    /// bases stay on the ground, so hills are scenery and nothing has to walk up them.
+    /// </summary>
+    public List<string> hills = new List<string>();
+
+    public const int MaxHeight = 4;
 
     public List<string> water = new List<string>();
     public List<string> forest = new List<string>();
@@ -161,6 +183,44 @@ public class LevelLayout
             parsed.Add(cell);
         }
         return parsed;
+    }
+
+    /// <summary>Turns "3,-5=2" into a cell and a height. Returns false for anything else.</summary>
+    public static bool TryParseHill(string text, out Vector2Int cell, out int height)
+    {
+        cell = default(Vector2Int);
+        height = 0;
+        if (string.IsNullOrEmpty(text))
+            return false;
+
+        var halves = text.Split('=');
+        return halves.Length == 2
+            && TryParseCell(halves[0], out cell)
+            && int.TryParse(halves[1].Trim(), out height);
+    }
+
+    /// <summary>How high each raised cell stands. Cells that are not listed are on the ground.</summary>
+    public Dictionary<Vector2Int, int> Hills()
+    {
+        var heights = new Dictionary<Vector2Int, int>();
+        if (hills == null)
+            return heights;
+
+        foreach (var text in hills)
+        {
+            Vector2Int cell;
+            int height;
+            if (TryParseHill(text, out cell, out height))
+                heights[cell] = height;
+        }
+        return heights;
+    }
+
+    /// <summary>How high one cell stands: 0 unless the layout raised it.</summary>
+    public int HeightAt(Vector2Int cell)
+    {
+        int height;
+        return Hills().TryGetValue(cell, out height) ? height : 0;
     }
 
     /// <summary>Where a hex sits in the world, at ground level.</summary>
@@ -221,6 +281,37 @@ public class LevelLayout
                 problems.Add("bases: " + cell.x + "," + cell.y + " is outside the map");
             if (pathCells.Contains(cell))
                 problems.Add("bases: " + cell.x + "," + cell.y + " sits on the path");
+        }
+
+        var raised = new HashSet<Vector2Int>();
+        if (hills != null)
+        {
+            foreach (var text in hills)
+            {
+                Vector2Int cell;
+                int height;
+                if (!TryParseHill(text, out cell, out height))
+                {
+                    problems.Add("hills: '" + text + "' is not a cell and height like \"3,-5=2\"");
+                    continue;
+                }
+
+                if (!IsInside(cell))
+                    problems.Add("hills: " + cell.x + "," + cell.y + " is outside the map");
+                if (height < 1 || height > MaxHeight)
+                    problems.Add("hills: " + text + " must stand 1 to " + MaxHeight + " high");
+                if (!raised.Add(cell))
+                    problems.Add("hills: " + cell.x + "," + cell.y + " is raised twice");
+
+                // The road and the bases stay flat: units walk the path at one height, and a
+                // tower snaps to the grid, which has no idea the ground went up.
+                if (pathCells.Contains(cell))
+                    problems.Add("hills: " + cell.x + "," + cell.y + " sits on the path");
+                if (baseCells.Contains(cell))
+                    problems.Add("hills: " + cell.x + "," + cell.y + " sits on a tower base");
+                if (ParseCells(water, null, "water").Contains(cell))
+                    problems.Add("hills: " + cell.x + "," + cell.y + " sits on water");
+            }
         }
 
         foreach (var list in new[] { water, forest, snow })

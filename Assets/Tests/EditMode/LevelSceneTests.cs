@@ -87,6 +87,17 @@ namespace OurFinestTower.Tests
                 Assert.Contains(pair.Value, placed[pair.Key], name + ": wrong tile at cell " + pair.Key);
             }
 
+            // A raised cell is a stack: one cliff tile per step below the surface tile.
+            var hills = layout.Hills();
+            int stacked = 0;
+            foreach (var hill in hills)
+            {
+                int cliffs = placed[hill.Key].Count(n => n == LevelLayout.CliffTile(biome));
+                Assert.AreEqual(hill.Value, cliffs,
+                    name + ": cell " + hill.Key + " stands " + hill.Value + " high, so it needs that many tiles under it");
+                stacked += hill.Value;
+            }
+
             foreach (var cell in LevelLayout.ParseCells(layout.forest, null, "forest"))
                 Assert.Contains(LevelLayout.ScatterOn(biome, cell), placed[cell],
                     name + ": the biome's scatter is missing at " + cell);
@@ -95,7 +106,7 @@ namespace OurFinestTower.Tests
                 Assert.Contains("Prefab_TowerBase1", placed[cell], name + ": no tower base at " + cell);
 
             int tiles = placed.Values.SelectMany(x => x).Count(n => n.StartsWith("Prefab_MapTile"));
-            Assert.AreEqual(expected.Count, tiles, name + ": the scene has tiles the layout does not describe");
+            Assert.AreEqual(expected.Count + stacked, tiles, name + ": the scene has tiles the layout does not describe");
         }
 
         [Test]
@@ -144,7 +155,46 @@ namespace OurFinestTower.Tests
             Assert.AreEqual(layout.bases.Count, bases.Length, name + ": wrong number of tower bases");
         }
 
-        static Vector2Int Cell(Vector3 position)
+        [Test]
+    [TestCaseSource(nameof(Layouts))]
+    public void HillsStandAtTheHeightTheLayoutAsksFor(string name)
+    {
+        var layout = LevelLayout.FromJson(File.ReadAllText(LayoutFolder + name + ".json"));
+        var hills = layout.Hills();
+        if (hills.Count == 0)
+            Assert.Pass(name + " has no hills");
+
+        EditorSceneManager.OpenScene(SceneFolder + name + ".unity", OpenSceneMode.Single);
+        string biome = layout.BiomeOrGrass();
+
+        // The tile on top of a hill is whatever that cell carries: its ground, or snow where the
+        // layout caps the peak, as Level_01 does with its mountains.
+        var snow = new HashSet<Vector2Int>(LevelLayout.ParseCells(layout.snow, null, "snow"));
+        var tops = new Dictionary<Vector2Int, float>();
+        foreach (var transform in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            var source = PrefabUtility.GetCorrespondingObjectFromSource(transform.gameObject);
+            if (source == null || transform.parent != null)
+                continue;
+
+            var cell = Cell(transform.position);
+            string wanted = snow.Contains(cell) ? LevelLayout.SnowTile() : LevelLayout.GroundTile(biome);
+            if (source.name != wanted)
+                continue;
+
+            if (!tops.ContainsKey(cell) || tops[cell] < transform.position.y)
+                tops[cell] = transform.position.y;
+        }
+
+        foreach (var hill in hills)
+        {
+            Assert.IsTrue(tops.ContainsKey(hill.Key), name + ": no ground tile on the hill at " + hill.Key);
+            Assert.AreEqual(hill.Value, tops[hill.Key], Tolerance,
+                name + ": the top of the hill at " + hill.Key + " is at the wrong height");
+        }
+    }
+
+    static Vector2Int Cell(Vector3 position)
         {
             return new Vector2Int(
                 Mathf.RoundToInt(position.x / LevelLayout.ColumnStep),

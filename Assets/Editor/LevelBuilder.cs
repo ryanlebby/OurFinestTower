@@ -94,11 +94,29 @@ public static class LevelBuilder
             tiles[cell] = LevelLayout.RoadTile(biome);
 
         // Sorted, so that building the same layout twice gives the same scene file.
+        var hills = layout.Hills();
+        string cliff = LevelLayout.CliffTile(biome);
+        int stacked = 0;
+
         foreach (var pair in tiles.OrderBy(t => t.Key.x).ThenBy(t => t.Key.y))
-            Place(pair.Value, pair.Key, pair.Value == water ? WaterY : 0f, grid);
+        {
+            int height;
+            if (!hills.TryGetValue(pair.Key, out height))
+                height = 0;
+
+            // A hill is a stack: cliff tiles from the ground up, the cell's own tile on top.
+            // Only the sides of the ones underneath are ever seen.
+            for (int step = 0; step < height; step++)
+            {
+                Place(cliff, pair.Key, step, grid);
+                stacked++;
+            }
+
+            Place(pair.Value, pair.Key, pair.Value == water ? WaterY : height, grid);
+        }
 
         foreach (var cell in LevelLayout.ParseCells(layout.forest, null, "forest"))
-            Place(LevelLayout.ScatterOn(biome, cell), cell, ForestY, grid);
+            Place(LevelLayout.ScatterOn(biome, cell), cell, ForestY + layout.HeightAt(cell), grid);
         foreach (var cell in LevelLayout.ParseCells(layout.bases, null, "bases"))
             Place(TowerBase, cell, 0f, grid);
 
@@ -135,8 +153,8 @@ public static class LevelBuilder
         EditorSceneManager.SaveScene(scene, scenePath);
         AddToBuildSettings(scenePath);
 
-        Debug.Log(string.Format("[LevelBuilder] {0} ({1}): {2} tiles, {3} bases, {4} waypoints ({5} old objects cleared) -> {6}",
-            layout.name, biome, tiles.Count, layout.bases.Count, waypoints.Count, removed, scenePath));
+        Debug.Log(string.Format("[LevelBuilder] {0} ({1}): {2} tiles + {3} stacked under {4} hills, {5} bases, {6} waypoints ({7} old objects cleared) -> {8}",
+            layout.name, biome, tiles.Count, stacked, hills.Count, layout.bases.Count, waypoints.Count, removed, scenePath));
         return true;
     }
 
@@ -242,8 +260,12 @@ public static class LevelBuilder
         float halfX = layout.cols * LevelLayout.ColumnStep * 0.5f + LevelLayout.ColumnStep;
         float halfZ = layout.rows * LevelLayout.RowStep + LevelLayout.RowStep;
 
+        float tallest = 3f;
+        foreach (var height in layout.Hills().Values)
+            tallest = Mathf.Max(tallest, height + 1f);
+
         float up = 0f, across = 0f, depth = 0f;
-        foreach (var corner in Corners(middle, halfX, halfZ))
+        foreach (var corner in Corners(middle, halfX, halfZ, tallest))
         {
             var local = inverse * (corner - middle);
             up = Mathf.Max(up, Mathf.Abs(local.y));
@@ -281,12 +303,12 @@ public static class LevelBuilder
         }
     }
 
-    static IEnumerable<Vector3> Corners(Vector3 middle, float halfX, float halfZ)
+    static IEnumerable<Vector3> Corners(Vector3 middle, float halfX, float halfZ, float tallest)
     {
         for (int x = -1; x <= 1; x += 2)
             for (int z = -1; z <= 1; z += 2)
                 for (int y = 0; y <= 1; y++)
-                    yield return middle + new Vector3(x * halfX, y * 3f, z * halfZ);
+                    yield return middle + new Vector3(x * halfX, y * tallest, z * halfZ);
     }
 
     static void AddToBuildSettings(string path)
