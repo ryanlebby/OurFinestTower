@@ -1,9 +1,9 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Added at runtime to each tower button named "Btn_&lt;Tower&gt;": shows the tower's
-/// cost and disables the button while the player can't afford it.
+/// Added at runtime to each radial-menu tower option (named "Btn_&lt;Tower&gt;"): shows the
+/// tower's cost and disables the option while the player can't afford it.
 /// </summary>
 [RequireComponent(typeof(Button))]
 public class TowerButtonCost : MonoBehaviour
@@ -13,14 +13,6 @@ public class TowerButtonCost : MonoBehaviour
     public Text CostLabel { get; private set; }
 
     private Button button;
-
-    /// <summary>Adds the component to every Btn_* button under root.</summary>
-    public static void AttachAll(Transform root)
-    {
-        foreach (var b in root.GetComponentsInChildren<Button>(true))
-            if (b.name.StartsWith("Btn_") && b.GetComponent<TowerButtonCost>() == null)
-                b.gameObject.AddComponent<TowerButtonCost>();
-    }
 
     void Start()
     {

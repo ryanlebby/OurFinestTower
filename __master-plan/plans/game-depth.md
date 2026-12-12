@@ -1,8 +1,8 @@
 # Game depth: tower upgrades, a third tower, level select and a second map
 
 ## Start here
-- Status: phase 1 of 7 done (2026-12-12). Phase 2 not started.
-- Next action: Start Phase 2, step 2.1 (upgrade and sell from the radial menu).
+- Status: phases 1 and 2 of 7 done (2026-12-12). Phase 3 not started.
+- Next action: Start Phase 3, step 3.1 (Fire tower and a fast enemy).
 - Recommended model for the next phase: Sonnet (phase 1 ran on Opus 5 at the user's go-ahead)
 - Branch: `phased-game-depth` (branched from master at 8393715)
 
@@ -10,8 +10,8 @@
 Turn the one-level prototype into a small game with choices in it. Done means: towers can be upgraded and sold from the radial menu; a third tower (Fire) and one new enemy are in play; there is a main menu with level select, a pause menu and a second map; both levels are tuned with the bot so that a win takes some thought; tower numbers live in a data file; and the Windows build contains all of it. The user's only jobs stay the same: "play and give feedback".
 
 ## Progress
-- Phases done: 1 of 7
-- Steps done: 7 of 48
+- Phases done: 2 of 7
+- Steps done: 16 of 48
 
 ## How the work is checked (applies to every phase)
 - Close the Unity editor first. `bash tools/smoke-test.sh` must exit 0 at the end of every phase (16 tests today; each phase adds its own).
@@ -41,19 +41,19 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - Recommended model: Sonnet
 - Why this tier: UI and game logic across a few files with the design decided below.
 - Done when: clicking a base with a tower opens a ring with Upgrade (price shown, greyed when unaffordable, hidden at max level) and Sell (refund shown); upgrading changes the tower's numbers and look; selling removes the tower, pays the refund and frees the base; a range ring shows while either menu is open; tests cover all of it.
-- Status: not started
+- Status: done (see Results)
 
 | # | Step | Status |
 |---|------|--------|
-| 2.1 | [TowerBase.cs](../../Assets/Scripts/Towers/TowerBase.cs): replace the `HasTower` bool with a `Tower` reference (`HasTower` becomes `Tower != null`). `PlaceTower.TryPlaceTower` sets it and sets `Tower.TotalSpent`. | not started |
-| 2.2 | Add `TowerActions` (static, or on PlaceTower): `UpgradeCost(tower)`, `CanUpgrade`, `TryUpgrade(tower)` (spends gold, `ApplyLevel(Level+1)`, adds to `TotalSpent`), `SellValue(tower)` (`floor(TotalSpent * sellRefund)`), `Sell(towerBase)` (adds gold, removes the tower from its `HexSlot.Contents`, destroys it with its pooled projectiles, clears `TowerBase.Tower`). Selling is allowed only while playing. | not started |
-| 2.3 | [RadialMenu.cs](../../Assets/Scripts/UI/RadialMenu.cs): two option sets. Free base: build options (as now). Occupied base: "Upgrade" and "Sell" buttons built with `UIBuilder` (text buttons: `Lv 2  30g`, `Sell +35g`). Remove the `Target.HasTower` auto-close and the `!towerBase.HasTower` open condition; refresh labels each time the menu opens and after an upgrade. | not started |
-| 2.4 | Build options stop depending on the side-panel buttons: make one option per tower in `GameManager.Prefabs_Towers` that is also in the catalog. Icons: add editor method `IconRenderer.RenderTowerIcons` (renders each tower prefab to a 128x128 transparent PNG in `Assets/Resources/Icons/Tower_<name>.png`, run in batch mode by `tools/render-icons.sh`); the menu loads them with `Resources.Load<Sprite>`. | not started |
-| 2.5 | Range ring: a `LineRenderer` circle (code-built, 48 segments, thin, semi-transparent) at the target base while the menu is open. Radius: the tower's current range on an occupied base; on a free base, the range of the option under the pointer. | not started |
-| 2.6 | Show a tower's level: scale the tower model 1.0 / 1.1 / 1.2 and add small gold pips above it (code-built, facing the camera with the existing `FaceCamera`). | not started |
-| 2.7 | Apply the left-panel decision (see Decisions). Default: remove the panel's tower buttons and `PlaceTower`'s placement mode, keep the castle HP bar as a small code-built HUD element at the top left, so the whole map is visible. Update [EconomyTest.cs](../../Assets/Tests/PlayMode/EconomyTest.cs) and [RadialMenuTest.cs](../../Assets/Tests/PlayMode/RadialMenuTest.cs) to match. | not started |
-| 2.8 | Play-mode test `UpgradeSellTest`: upgrade spends the right gold and raises damage and range; upgrade at max level or without gold does nothing; sell refunds 70% of everything spent and the base can be built on again; a pooled projectile fired after an upgrade does the new damage. Screenshot of each menu state. | not started |
-| 2.9 | Smoke test, look at the screenshots, build, save. | not started |
+| 2.1 | [TowerBase.cs](../../Assets/Scripts/Towers/TowerBase.cs): replace the `HasTower` bool with a `Tower` reference (`HasTower` becomes `Tower != null`). `PlaceTower.TryPlaceTower` sets it and sets `Tower.TotalSpent`. | done |
+| 2.2 | Add `TowerActions` (static, or on PlaceTower): `UpgradeCost(tower)`, `CanUpgrade`, `TryUpgrade(tower)` (spends gold, `ApplyLevel(Level+1)`, adds to `TotalSpent`), `SellValue(tower)` (`floor(TotalSpent * sellRefund)`), `Sell(towerBase)` (adds gold, removes the tower from its `HexSlot.Contents`, destroys it with its pooled projectiles, clears `TowerBase.Tower`). Selling is allowed only while playing. | done |
+| 2.3 | [RadialMenu.cs](../../Assets/Scripts/UI/RadialMenu.cs): two option sets. Free base: build options (as now). Occupied base: "Upgrade" and "Sell" buttons built with `UIBuilder` (text buttons: `Lv 2  30g`, `Sell +35g`). Remove the `Target.HasTower` auto-close and the `!towerBase.HasTower` open condition; refresh labels each time the menu opens and after an upgrade. | done |
+| 2.4 | Build options stop depending on the side-panel buttons: one option per tower in `GameManager.Prefabs_Towers` that is also in the catalog. Icons: the 2018 project already had hand-drawn ones, so they moved to `Resources/Icons/Tower_<name>` (keeping their GUIDs) and the menu loads them with `Resources.Load<Sprite>`; no icon renderer was written. `Tower_Unknown` is the fallback for a tower without one. | done |
+| 2.5 | Range ring: a `LineRenderer` circle (code-built, 48 segments, thin, semi-transparent) at the target base while the menu is open. Radius: the tower's current range on an occupied base; on a free base, the range of the option under the pointer. | done |
+| 2.6 | Show a tower's level: the tower is drawn 12% bigger per level (`TowerActions.ScaleForLevel`), and `Tower.RefreshRangeCollider` divides by that scale so the reach still matches the catalog exactly. The gold pips were dropped: scale, the range ring, the menu's "Lv 3" label and an upgrade notice already say it, and a billboard pip needs new art. | part done |
+| 2.7 | Apply the left-panel decision (see Decisions). Default: remove the panel's tower buttons and `PlaceTower`'s placement mode, keep the castle HP bar as a small code-built HUD element at the top left, so the whole map is visible. Update [EconomyTest.cs](../../Assets/Tests/PlayMode/EconomyTest.cs) and [RadialMenuTest.cs](../../Assets/Tests/PlayMode/RadialMenuTest.cs) to match. | done |
+| 2.8 | Play-mode test `UpgradeSellTest`: upgrade spends the right gold and raises damage and range; upgrade at max level or without gold does nothing; sell refunds 70% of everything spent and the base can be built on again; a pooled projectile fired after an upgrade does the new damage. Screenshot of each menu state. | done |
+| 2.9 | Smoke test, look at the screenshots, build, save. | done |
 
 ### Phase 3: Fire tower and a fast enemy
 - Recommended model: Sonnet
@@ -143,6 +143,19 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - 2026-12-12: Out of scope for this plan: sound and music, new art, more than two levels, platforms other than Windows, tower targeting modes (first / strongest), and the unused buff system (candidates for the next plan: a slowing tower would use it).
 
 ## Results
+
+### Phase 2 (done 2026-12-12; commit: "Phase 2: upgrade and sell towers" on this branch)
+The radial menu is now the only way towers are managed, and the 2018 side panel is gone. Clicking a free base offers the towers to build (icons, prices, greyed out when unaffordable); clicking a base that holds one offers `Lv N  <cost>g` and `Sell +<refund>g`. The upgrade button hides itself at the last level. A yellow ring on the ground shows the reach: the tower's own, or the hovered option's before you buy. Upgraded towers are drawn 12% bigger per level, and a notice says what happened.
+
+[TowerActions.cs](../../Assets/Scripts/Towers/TowerActions.cs) holds the rules: `TryUpgrade` (spends, applies the level, grows the model), `SellValue` = 70% of everything spent, and `Sell`, which pays the refund, frees the base and the hex slot, and destroys the tower together with the projectiles it owns, so none is left pointing at a tower that is gone. [TowerBase.cs](../../Assets/Scripts/Towers/TowerBase.cs) now holds its `Tower` and the instantiated root instead of a `HasTower` flag.
+
+The side panel is stripped at runtime by `MainPanel.StripSidePanel`, which destroys its tower buttons and background and turns what is left into a small "Base HP" box in the top left corner. The scene file is untouched, so this is one method to revert. Also removed: `PlaceTower`'s click-to-place mode (the menu does it) and `PlaceTower_HexGrid.cs`, a dead 2018 duplicate that no scene referenced.
+
+Verified: 37 tests pass (22 edit-mode, 15 play-mode). New `UpgradeSellTest`: upgrading costs its price and raises damage, rate of fire and reach; an upgraded tower reaches exactly its catalog range despite being drawn bigger; a maxed or unaffordable upgrade spends nothing; selling refunds 70%, frees the base for a new tower, and removes the old one; and the menu itself upgrades, hides the upgrade at max level, sells and reopens with build options. Screenshots `radial-build.png`, `radial-manage.png` and `radial-manage-max.png` were checked by eye: the map is no longer covered, the ring is centred on the base, and the readouts fit. Windows build succeeded, 161 MB. 30 s scene run: 0 errors, 0 warnings.
+
+Two false starts, both found by the tests: looking the ring's material up with `Resources.GetBuiltinResource` logs an assertion that fails every play-mode test (now `Shader.Find`, which is quiet), and the first attempt to move the health bar dragged the whole panel off screen, because the bar's parent *is* the panel. Not verified: how the menus feel with a mouse, which needs the user.
+
+Not done: the bot still never upgrades or sells, so the balance numbers in this plan are still build-only (phase 4 step 4.2).
 
 ### Phase 1 (done 2026-12-12; commit: "Phase 1: tower stats as data" on this branch)
 Tower cost, damage, rate of fire and range now come from [towers.json](../../Assets/Resources/Balance/towers.json) through [TowerCatalog.cs](../../Assets/Scripts/Towers/TowerCatalog.cs); the prefabs' own values stay as a fallback for towers the file does not list (the Fire tower, for now). Level 1 of Ballista and Mystic repeats their old prefab numbers exactly, so play is unchanged; levels 2 and 3 are first guesses to be tuned in phase 4. `economy.json` no longer holds tower prices. [Tower.cs](../../Assets/Scripts/Towers/Tower.cs) gained `Level`, `MaxLevel`, `TotalSpent`, `Definition` and `ApplyLevel(level)`, which also resizes the range collider; `TotalSpent` is not written yet (step 2.1 does that).

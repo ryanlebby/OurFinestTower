@@ -84,11 +84,32 @@ public class Tower : MonoBehaviour {
             Level = 1;
         }
 
-        var collider = GetComponent<SphereCollider>();
-        if (collider != null)
-            collider.radius = Range;
-
+        RefreshRangeCollider();
         return stats != null;
+    }
+
+    /// <summary>
+    /// Sizes the range trigger so that it covers exactly <see cref="Range"/> world units, whatever
+    /// scale the tower is drawn at (upgraded towers are drawn bigger).
+    /// </summary>
+    public void RefreshRangeCollider()
+    {
+        var collider = GetComponent<SphereCollider>();
+        if (collider == null)
+            return;
+
+        float scale = Mathf.Abs(transform.lossyScale.x);
+        collider.radius = scale > 0.0001f ? Range / scale : Range;
+    }
+
+    /// <summary>The range trigger's reach in world units (what units are actually detected at).</summary>
+    public float WorldRange
+    {
+        get
+        {
+            var collider = GetComponent<SphereCollider>();
+            return collider == null ? Range : collider.radius * Mathf.Abs(transform.lossyScale.x);
+        }
     }
 
     // COLLISION - ENTER

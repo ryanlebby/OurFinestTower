@@ -42,6 +42,9 @@ public class PoolList {
 
     public int Count { get { return pool.Count; } }
 
+    /// <summary>Everything in the pool, active or not.</summary>
+    public List<GameObject> Items { get { return pool; } }
+
     public void Add(GameObject g)
     {
         pool.Add(g);

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
@@ -36,13 +36,14 @@ namespace OurFinestTower.Tests
             Assert.Greater(mystic, 0);
             Assert.GreaterOrEqual(freeBases.Count, 3);
 
-            // Tower buttons show their cost.
+            // The build options show their cost. They only come to life once the menu is open.
+            var menu = Object.FindFirstObjectByType<RadialMenu>();
+            menu.OpenFor(freeBases[0]);
             yield return null; // TowerButtonCost.Start
-            var buttons = Object.FindObjectsByType<TowerButtonCost>(FindObjectsSortMode.None)
-                .Where(b => b.GetComponentInParent<RadialMenu>() == null) // side-panel buttons only
-                .ToArray();
+            var buttons = Object.FindObjectsByType<TowerButtonCost>(FindObjectsSortMode.None).ToArray();
             Assert.That(buttons.Select(b => b.TowerName), Is.EquivalentTo(new[] { "Ballista", "Mystic" }));
             Assert.AreEqual(ballista + "g", buttons.First(b => b.TowerName == "Ballista").CostLabel.text);
+            menu.Close();
 
             // Buying a tower spends its cost; a base holds one tower.
             int before = gm.Gold;
@@ -57,10 +58,13 @@ namespace OurFinestTower.Tests
             int broke = gm.Gold;
             Assert.IsFalse(placer.TryPlaceTower("Ballista", freeBases.First(b => !b.HasTower)));
             Assert.AreEqual(broke, gm.Gold);
+            // Reopen the menu: the options only refresh while they are showing.
+            menu.OpenFor(freeBases.First(b => !b.HasTower));
             yield return null;
             Assert.IsFalse(buttons.First(b => b.TowerName == "Ballista").GetComponent<UnityEngine.UI.Button>().interactable,
-                "Ballista button should be disabled when unaffordable");
+                "the Ballista option should be disabled when unaffordable");
             TestScreenshots.Capture("economy.png");
+            menu.Close();
 
             // Killing a unit pays its reward once.
             spawner.SpawnUnit("HumanoidYellow");

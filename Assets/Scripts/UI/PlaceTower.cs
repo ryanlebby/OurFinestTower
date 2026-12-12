@@ -2,70 +2,12 @@
 using UnityEngine;
 
 /// <summary>
-/// Tower placement: a tower button calls EnterPlacementMode("Ballista"), then a left
-/// click on a free tower base places it and spends its cost. Right click or Escape cancels.
+/// Building towers: prices, prefab lookup and TryPlaceTower, which spends the gold and puts a
+/// tower on a free base. The clicking is <see cref="RadialMenu"/>'s job.
 /// </summary>
 public class PlaceTower : MonoBehaviour {
 
     public GameObject TowerParentObject;
-
-    private string pendingTower; // null when not placing
-    private float rayDistance = 250f;
-
-    public bool IsPlacing { get { return pendingTower != null; } }
-    public string PendingTower { get { return pendingTower; } }
-
-    private void Update()
-    {
-        if (!GameManager.Instance.IsPlaying)
-        {
-            pendingTower = null;
-            return;
-        }
-
-        if (pendingTower == null)
-            return;
-
-        if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
-        {
-            pendingTower = null;
-            return;
-        }
-
-        if (Input.GetMouseButtonDown(0))
-        {
-            RaycastHit hit;
-            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-            LayerMask towerBases = 1 << LayerMask.NameToLayer("TowerBase");
-
-            if (Physics.Raycast(ray, out hit, rayDistance, towerBases))
-            {
-                var towerBase = hit.collider.gameObject.GetComponent<TowerBase>();
-                if (TryPlaceTower(pendingTower, towerBase))
-                    pendingTower = null;
-            }
-        }
-    }
-
-    public void EnterPlacementMode(string towerName)
-    {
-        if (!GameManager.Instance.IsPlaying)
-            return;
-
-        if (TowerPrefab(towerName) == null)
-        {
-            Debug.LogError("PlaceTower: no tower prefab named " + towerName);
-            return;
-        }
-
-        if (!GameManager.Instance.CanAfford(TowerCost(towerName)))
-        {
-            GoldDisplay.ShowNotice("Not enough gold");
-            return;
-        }
-
-        pendingTower = towerName;
-    }
 
     public static GameObject TowerPrefab(string towerName)
     {
@@ -88,7 +30,8 @@ public class PlaceTower : MonoBehaviour {
         if (prefab == null)
             return false;
 
-        if (!GameManager.Instance.TrySpend(TowerCost(towerName)))
+        int cost = TowerCost(towerName);
+        if (!GameManager.Instance.TrySpend(cost))
         {
             GoldDisplay.ShowNotice("Not enough gold");
             return false;
@@ -115,7 +58,10 @@ public class PlaceTower : MonoBehaviour {
             go.transform.parent = TowerParentObject.transform;
         }
 
-        towerBase.HasTower = true;
+        var tower = go.GetComponentInChildren<Tower>();
+        if (tower != null)
+            tower.TotalSpent = cost;
+        towerBase.SetTower(go, tower);
         return true;
     }
 }
