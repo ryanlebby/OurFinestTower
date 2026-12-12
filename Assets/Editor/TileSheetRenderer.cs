@@ -323,7 +323,32 @@ public static class TileSheetRenderer
                                     - camera.transform.rotation * Vector3.forward * 60f;
         Shoot(camera, Out + "tower-sheet-angle.png", 1500, 850);
 
-        Debug.Log("[TileSheet] rendered the towers");
+        // The two projectiles, held still and close up. The arrow is drawn along +Z because Arrow
+        // does LookAt every frame, so it is turned side on here to be seen at all.
+        ClearMap();
+        const string Made = "Assets/Prefabs 2.0/Towers/Generated/";
+        for (int row = -1; row <= 1; row += 2)
+            for (int column = -1; column <= 1; column += 2)
+                Place(ground, column, row, 0f);
+
+        var arrow = LoadIfThere(Made + "Prefab_Projectile_Arrow_Gen.prefab");
+        if (arrow != null)
+        {
+            var shot = Place(arrow, 0, 0, 1.9f, -0.9f);
+            shot.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+        }
+
+        var orb = LoadIfThere(Made + "Prefab_Projectile_DarkMatter_Gen.prefab");
+        if (orb != null)
+            Place(orb, 0, 0, 1.9f, 0.9f);
+
+        camera.transform.rotation = Quaternion.Euler(12f, 0f, 0f);
+        camera.orthographicSize = 0.65f;
+        camera.transform.position = new Vector3(0f, 1.9f, 0f)
+                                    - camera.transform.rotation * Vector3.forward * 60f;
+        Shoot(camera, Out + "projectiles.png", 1200, 500);
+
+        Debug.Log("[TileSheet] rendered the towers and both projectiles");
 
         if (Application.isBatchMode)
             EditorApplication.Exit(0);

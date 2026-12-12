@@ -56,6 +56,10 @@ public static class TowerMaker
                                    TemplateMaterial, Palette, Swatches);
         outline = LowPoly.OutlineMaterial("Assets/Prefabs 2.0/Map Stuff/Decorations/Generated/Mat_Doodad_Outline.mat");
 
+        // The projectiles first: the towers are pointed at them as they are built.
+        BuildArrow();
+        BuildOrb();
+
         BuildBallista();
         BuildMystic();
         BuildFire();
@@ -386,6 +390,131 @@ public static class TowerMaker
         AssetDatabase.CreateAsset(clip, path);
     }
 
+    // ---------------------------------------------------------------- projectiles
+
+    /// <summary>
+    /// The Ballista's bolt. <see cref="Arrow"/> does transform.LookAt every FixedUpdate, so the
+    /// shaft is modelled along +Z and the root's own rotation is not ours to use; and it owns
+    /// transform.localScale, which it shrinks and restores on impact. That leaves the child: the
+    /// shaft spins about the flight axis, which is what fletching is for.
+    /// </summary>
+    static void BuildArrow()
+    {
+        var root = new GameObject("Prefab_Projectile_Arrow_Gen");
+
+        var bolt = new LowPoly.Shape(Swatches);
+        bolt.Beam(new Vector3(0f, 0f, -0.26f), new Vector3(0f, 0f, 0.17f), 0.022f, Timber);
+        bolt.Spike(new Vector3(0f, 0f, 0.15f), new Vector3(0f, 0f, 0.36f), 0.05f, 4, Iron);
+        bolt.Column(new Vector3(0f, 0f, 0.10f), 0.032f, 0.032f, 0.04f, 6, Brass);
+
+        // Three fins at the back, each a flat blade drawn on both sides so it does not vanish
+        // from one half of its own spin.
+        for (int i = 0; i < 3; i++)
+        {
+            float angle = (i * 120f) * Mathf.Deg2Rad;
+            var outAt = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * 0.075f;
+            var back = new Vector3(0f, 0f, -0.27f);
+            var front = new Vector3(0f, 0f, -0.12f);
+
+            bolt.Quad(back, back + outAt, front + outAt * 0.55f, front, Cord);
+            bolt.Quad(front, front + outAt * 0.55f, back + outAt, back, Cord);
+        }
+
+        var shaft = Part("Shaft", Save("Arrow", bolt), root.transform, Vector3.zero);
+        var spin = shaft.AddComponent<Rotate_Y>();
+        spin.Z = true;              // about the flight axis, which is the child's local Z
+        spin.speed = 220f;
+
+        var hit = root.AddComponent<SphereCollider>();
+        hit.isTrigger = true;
+        hit.radius = 0.13f;
+
+        var arrow = root.AddComponent<Arrow>();
+        CopyProjectileSettings(arrow, "Assets/Prefabs 2.0/Projectiles/Arrow/Prefab_Projectile_Arrow.prefab");
+
+        var was = AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Prefabs 2.0/Projectiles/Arrow/Prefab_Projectile_Arrow.prefab");
+        var old = was == null ? null : was.GetComponent<Arrow>();
+        if (old != null)
+            arrow.SelfDestructDuration = old.SelfDestructDuration;
+
+        Finish(root, "Prefab_Projectile_Arrow_Gen");
+    }
+
+    /// <summary>
+    /// The Mystic's orb. <see cref="DarkMatter"/> grows and shrinks the root as it spawns and
+    /// detonates, and reddens a child it calls Core by name, so the Core here is a real renderer
+    /// for it to find; the shards around it are a separate child, left free to turn.
+    /// </summary>
+    static void BuildOrb()
+    {
+        var root = new GameObject("Prefab_Projectile_DarkMatter_Gen");
+
+        // The core, which the script tints towards red as the orb goes off.
+        var middle = new LowPoly.Shape(Swatches);
+        middle.Spike(Vector3.zero, Vector3.up * 0.15f, 0.11f, 6, Glow);
+        middle.Spike(Vector3.zero, Vector3.down * 0.15f, 0.11f, 6, Glow);
+        var core = Part("Core", Save("Orb_Core", middle), root.transform, Vector3.zero);
+
+        // And the shell of shards around it, tumbling.
+        var shell = new LowPoly.Shape(Swatches);
+        for (int i = 0; i < 4; i++)
+        {
+            float angle = (i * 90f + 45f) * Mathf.Deg2Rad;
+            var outAt = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 0.17f;
+            shell.Spike(outAt, outAt + Vector3.up * 0.13f, 0.06f, 4, Crystal);
+            shell.Spike(outAt, outAt + Vector3.down * 0.13f, 0.06f, 4, CrystalDark);
+        }
+        var shards = Part("Shell", Save("Orb_Shell", shell), root.transform, Vector3.zero);
+
+        var tumble = shards.AddComponent<Rotate_Y>();
+        tumble.Y = true;
+        tumble.X = true;
+        tumble.speed = 150f;
+
+        var hit = root.AddComponent<SphereCollider>();
+        hit.isTrigger = true;
+        hit.radius = 0.16f;
+
+        var orb = root.AddComponent<DarkMatter>();
+        orb.Core = core;
+        CopyProjectileSettings(orb, "Assets/Prefabs 2.0/Projectiles/Dark Matter/Prefab_Projectile_DarkMatter.prefab");
+
+        var was = AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Prefabs 2.0/Projectiles/Dark Matter/Prefab_Projectile_DarkMatter.prefab");
+        var old = was == null ? null : was.GetComponent<DarkMatter>();
+        if (old != null)
+        {
+            orb.VelocityMultiplier = old.VelocityMultiplier;
+            orb.SpawnGrowthSpeed = old.SpawnGrowthSpeed;
+            orb.DetonateTimer = old.DetonateTimer;
+            orb.DetonateGrowthSpeed = old.DetonateGrowthSpeed;
+            orb.DetonateRange = old.DetonateRange;
+            orb.DetonateDmgMultiplier = old.DetonateDmgMultiplier;
+        }
+
+        Finish(root, "Prefab_Projectile_DarkMatter_Gen");
+    }
+
+    /// <summary>
+    /// Keeps the old projectile's numbers. Damage is taken from the firing tower at load time, but
+    /// speed and reach are the prefab's own, and a slower arrow is a different game.
+    /// </summary>
+    static void CopyProjectileSettings(Projectile fresh, string oldPath)
+    {
+        var old = AssetDatabase.LoadAssetAtPath<GameObject>(oldPath);
+        var was = old == null ? null : old.GetComponent<Projectile>();
+        if (was == null)
+        {
+            Debug.LogError("[TowerMaker] no projectile to copy settings from at " + oldPath);
+            return;
+        }
+
+        fresh.AttackPower = was.AttackPower;
+        fresh.Velocity = was.Velocity;
+        fresh.Range = was.Range;
+    }
+
     // ---------------------------------------------------------------- shared
 
     /// <summary>
@@ -408,7 +537,13 @@ public static class TowerMaker
         fresh.AttackPower = was.AttackPower;
         fresh.AttackSpeed = was.AttackSpeed;
         fresh.Range = was.Range;
-        fresh.ProjectilePrefab = was.ProjectilePrefab;
+        // Not the old projectile: the generated one, by the name the old one leads to.
+        var generated = AssetDatabase.LoadAssetAtPath<GameObject>(
+            was.ProjectilePrefab == null ? "" : Folder + was.ProjectilePrefab.name + "_Gen.prefab");
+        fresh.ProjectilePrefab = generated != null ? generated : was.ProjectilePrefab;
+        if (was.ProjectilePrefab != null && generated == null)
+            Debug.LogWarning("[TowerMaker] " + fresh.name + " still fires the 2018 "
+                             + was.ProjectilePrefab.name + ": no generated one was found");
         fresh.ProjectileSpawnPoint = spawn;
     }
 

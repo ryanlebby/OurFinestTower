@@ -1,9 +1,9 @@
 ﻿# A great keep, and towers in the generated style
 
 ## Start here
-- Status: phase 4 of 6 in progress
-- Next action: Generate the arrow and the dark-matter orb, animated, and make sure the motion restarts when a pooled one is fired again.
-- Recommended model for the next phase: Opus
+- Status: phase 5 of 6 in progress
+- Next action: Swap the generated towers into the template's GameManager, rebuild the levels and run the bot.
+- Recommended model for the next phase: Sonnet-tier work, run on Opus, since it follows straight on
 - Branch: `phased-tower-art`
 
 ## Goal
@@ -22,8 +22,8 @@ nose-first, the orb spins. Done means the three towers and both projectiles are 
 animated, wired into every level, with the smoke test green.
 
 ## Progress
-- Phases done: 3 of 6
-- Steps done: 16 of 29
+- Phases done: 4 of 6
+- Steps done: 20 of 29
 
 ## Phases
 
@@ -74,20 +74,20 @@ animated, wired into every level, with the smoke test green.
 - Recommended model: Opus
 - Why this tier: The pooling and reuse path is subtle; a projectile that animates on its first flight and not its second would pass every test.
 - Done when: the arrow and the orb are generated meshes, both move under their own animation, and they survive being pooled and refired.
-- Status: in progress
+- Status: done
 
 | # | Step | Status |
 |---|------|--------|
-| 4.1 | Read `Arrow` and `DarkMatter` and what `ResetForReuse` has to put back | not started |
-| 4.2 | Generate the arrow: shaft, head, fletching; nose-first along its flight | not started |
-| 4.3 | Generate the orb: a spinning core, mixed cool | not started |
-| 4.4 | Make sure the motion restarts on reuse, not just on the first shot | not started |
+| 4.1 | Read `Arrow` and `DarkMatter` and what `ResetForReuse` has to put back | done |
+| 4.2 | Generate the arrow: shaft, head, fletching; nose-first along its flight | done |
+| 4.3 | Generate the orb: a spinning core, mixed cool | done |
+| 4.4 | Make sure the motion restarts on reuse, not just on the first shot | done |
 
 ### Phase 5: Wire in and verify
 - Recommended model: Sonnet
 - Why this tier: Swapping prefab references and rerunning known commands, with the design already settled.
 - Done when: every level builds with the new towers, the smoke test is green, and the balance bot still plays the levels.
-- Status: not started
+- Status: in progress
 
 | # | Step | Status |
 |---|------|--------|
@@ -180,3 +180,27 @@ which is why they have never turned), and that the brazier has flames. 76 edit-m
 play-mode tests pass.
 
 Not verified: how any of it looks in motion at the speed the game runs.
+
+### Phase 4: Projectiles
+A timber bolt with a brass band, three fins and an iron head, and an orb of four crystal shards
+tumbling round a pale core. Both towers now fire the generated ones.
+
+Reading the two scripts first was what made this quick. `Arrow` writes the root's rotation every
+FixedUpdate (LookAt) and owns its scale, which it shrinks on impact and restores on reuse, so
+nothing of ours can touch the root: the spin lives on a child and turns about its local Z, which is
+the way the bolt is going. `DarkMatter` grows and shrinks the root and reddens a child it finds by
+the name Core, so Core is a real renderer for it to find and the shards are a separate child.
+
+Step 4.4 turned out to be free rather than fiddly. The motion is `Rotate_Y`, which holds no state
+and just turns on Update, so a pooled projectile that is switched off and on again carries on
+where it was - there is nothing to restart. The tests pin the part that could actually break: that
+the spin is on a child and not on the root.
+
+A second bug in the shared kit came out of this one. `LowPoly.Spike` always built its base ring in
+the ground plane, which is only right for a spike pointing straight up - a sideways one collapsed
+into a flat fan (the arrowhead was a grey sliver) and a downward one came out inside out and showed
+its black shell (which is why the Mystic's crystals had black undersides). The ring is now built
+across the spike's own axis. The doodads and the castle were rebuilt after it.
+
+Verified: 80 edit-mode and 22 play-mode tests pass, 0 failures. `Logs/Art/projectiles.png` shows
+both. Not verified: either one in flight.

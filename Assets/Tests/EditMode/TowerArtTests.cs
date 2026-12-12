@@ -49,6 +49,47 @@ namespace OurFinestTower.Tests
                 prefabName + ": the spawn point must move with the part that aims");
         }
 
+        [TestCase("Prefab_Tower_Ballista_Gen")]
+        [TestCase("Prefab_Tower_Mystic_Gen")]
+        public void ATowerFiresTheGeneratedProjectile(string prefabName)
+        {
+            var tower = Prefab(prefabName).GetComponentInChildren<Tower>(true);
+
+            StringAssert.EndsWith("_Gen", tower.ProjectilePrefab.name,
+                prefabName + ": still firing the 2018 projectile");
+        }
+
+        /// <summary>
+        /// <see cref="Arrow"/> writes the root's rotation (LookAt, every FixedUpdate) and its scale
+        /// (shrunk on impact, restored on reuse). Anything of ours that moved the root would be
+        /// overwritten mid-flight or would fight the impact, so the spin has to live on a child.
+        /// </summary>
+        [Test]
+        public void TheArrowSpinsOnAChildAndNotOnItself()
+        {
+            var arrow = Prefab("Prefab_Projectile_Arrow_Gen");
+
+            Assert.IsNotNull(arrow.GetComponent<Arrow>(), "no Arrow component");
+            Assert.IsNull(arrow.GetComponent<Rotate_Y>(), "the root's rotation belongs to LookAt");
+
+            var spin = arrow.GetComponentInChildren<Rotate_Y>(true);
+            Assert.IsNotNull(spin, "the arrow does not turn at all");
+            Assert.AreNotSame(arrow, spin.gameObject, "the spin must be on a child");
+            Assert.IsTrue(spin.Z, "an arrow turns about the way it is going, which is its local Z");
+        }
+
+        /// <summary><see cref="DarkMatter"/> finds this child by name and reddens its material.</summary>
+        [Test]
+        public void TheOrbHasACoreForTheScriptToRedden()
+        {
+            var orb = Prefab("Prefab_Projectile_DarkMatter_Gen").GetComponent<DarkMatter>();
+
+            Assert.IsNotNull(orb, "no DarkMatter component");
+            Assert.IsNotNull(orb.Core, "DarkMatter.Start dereferences Core on the first frame");
+            Assert.IsNotNull(orb.Core.GetComponent<Renderer>(), "Core must have a renderer to tint");
+            Assert.Greater(orb.DetonateRange, 0f, "an orb that detonates over no distance hits nothing");
+        }
+
         [Test]
         public void TheBallistaCanPlayAStateCalledFire()
         {
