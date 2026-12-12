@@ -16,7 +16,9 @@ Work on branch `upgrade/unity-6`. Commit at the end of every phase.
 - `Standard Assets` is needed only for the Fire Tower: 6 ParticleSystems materials and the scripts `FireLight.cs`, `ParticleSystemMultiplier.cs`, `ParticleSystemDestroyer.cs`. `FPSController` and `FireMobile` are used only by the scenes being removed.
 - Packages `com.unity.ads`, `com.unity.purchasing` and `com.unity.analytics` look unused. `com.unity.package-manager-ui` is built in now. TextMeshPro has moved into `com.unity.ugui`.
 
-## Phase 1: Pre-upgrade cleanup (git only, keep .meta files with their assets)
+## Phase 1: Pre-upgrade cleanup (git only, keep .meta files with their assets) - DONE 8a90629
+Also moved the dependencies `HEX_Decorations_Mountains.png` and `HEX_Decorations_RoadSegment.mat`, set `hexGRidTest` as the build scene, removed `com.unity.textmeshpro` (unused) and added `com.unity.ugui`, and updated `.gitignore`. The GUID scan found no new missing references; 21 references were already broken before the cleanup, mostly the old built-in UI DLL `f70555f1…`.
+
 1. `git mv` the reused 1.0 files listed above (with their .meta files) into matching folders under `Prefabs 2.0/Map Stuff/`.
 2. `git rm` `Assets/Scenes/Level_01.unity`, `Assets/Scenes/Zone_01.unity`, and the rest of `Assets/Prefabs 1.0`.
 3. `git rm` `Assets/ProCore` and the two unused `Scriptable Objects/MapTile_*.prefab` files.
@@ -24,18 +26,19 @@ Work on branch `upgrade/unity-6`. Commit at the end of every phase.
 5. Remove ads, purchasing, analytics and package-manager-ui from `Packages/manifest.json`.
 6. Check: every GUID referenced by the remaining `.unity`, `.prefab` and `.mat` files still resolves to a `.meta` file.
 
-## Phase 2: Open in Unity 6000.3.11f1
-1. Open the project from Unity Hub with 6000.3.11f1 and accept the API updater.
+## Phase 2: Open in Unity 6000.3.11f1 - DONE
+The first batch-mode run took about 80 s to import and exited 0. Assembly-CSharp compiled without changes, and the API updater had nothing to update. The only warning is CS0108 in `Tower.cs` (`name` hides `Object.name`). Unity added its default packages (including test-framework 1.6.0), `packages-lock.json`, new ProjectSettings assets, and folder .meta files for `ThirdParty`, and upgraded the texture .meta files.
+
+1. Batch mode: `Unity.exe -batchmode -quit -accept-apiupdate -projectPath <repo> -logFile <log>` (6000.3.11f1 is at `C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor/Unity.exe`).
 2. Fix compile errors in `Assets/Scripts` and the kept Standard Assets scripts.
-3. Import the TextMeshPro essential resources if the HUD uses TMP.
 
 ## Phase 3: Make it play
-1. Set Build Settings to `hexGRidTest` only. Consider renaming it, for example to `Level_01`.
-2. Fix pink materials in custom shaders (`Assets/Shaders`). Stay on the Built-in Render Pipeline.
-3. Keep the old Input Manager (Active Input Handling: Input Manager or Both).
-4. Play-test: camera, tower placement, unit pathing, projectiles, castle HP display.
+1. Build Settings already lists only `hexGRidTest` (done in phase 1). Consider renaming it, for example to `Level_01`.
+2. Write a batch-mode smoke test: open `hexGRidTest`, enter play mode for about 30 s, log every error or exception, and save screenshots to review.
+3. Fix pink materials in custom shaders (`Assets/Shaders`). Stay on the Built-in Render Pipeline.
+4. Keep the old Input Manager (Active Input Handling: Input Manager or Both).
+5. User play-test: camera, tower placement, unit pathing, projectiles, castle HP display.
 
 ## Phase 4: Housekeeping
-1. Update `.gitignore` for modern Unity (`UserSettings/`, `Logs/`, `MemoryCaptures/`, `.vs/`, `.idea/`).
-2. Check that Asset Serialization is Force Text and meta files are visible.
-3. Do a Windows build to `Build/` and record the working build command in the master plan.
+1. Set meta files to Visible (currently `Hidden Meta Files`). Asset Serialization is already Force Text.
+2. Do a Windows build to `Build/` and record the working build command in the master plan.
