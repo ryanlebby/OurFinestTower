@@ -70,6 +70,42 @@ namespace OurFinestTower.Tests
             Assert.AreEqual(def.MaxLevel, tower.Level);
         }
 
+        /// <summary>
+        /// A fully upgraded Ballista reloads faster than its firing animation. It used to come off
+        /// cooldown with nothing loaded and throw on every shot, which the bot runs caught.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AMaxedTowerKeepsShootingWithoutThrowing()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneName);
+            yield return null;
+
+            var gm = GameManager.Instance;
+            var towerBase = PlaceOn(FreeBase(), "Ballista");
+            yield return null;
+            var tower = towerBase.Tower;
+
+            while (TowerActions.CanUpgrade(tower))
+                Assert.IsTrue(TowerActions.TryUpgrade(tower));
+            Assert.Greater(tower.Level, 1);
+
+            // Park a tough unit in range and let the tower shoot it for a while.
+            var spawner = Object.FindFirstObjectByType<UnitSpawner>();
+            spawner.SpawnUnit("HumanoidGold");
+            var target = gm.ActiveUnits.Last();
+            var pathing = target.GetComponent<Pathing>();
+            if (pathing != null)
+                pathing.enabled = false;
+            target.transform.position = tower.transform.position + Vector3.right * (tower.Range * 0.3f);
+
+            float before = target.Health;
+            float start = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - start < 4f)
+                yield return null;
+
+            Assert.Less(target.Health, before, "the maxed tower never hit anything");
+        }
+
         [UnityTest]
         public IEnumerator UpgradingNeedsTheGoldForIt()
         {

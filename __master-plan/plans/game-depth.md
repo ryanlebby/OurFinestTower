@@ -1,8 +1,8 @@
 # Game depth: tower upgrades, a third tower, level select and a second map
 
 ## Start here
-- Status: phases 1 to 3 of 7 done (2026-12-12). Phase 4 not started.
-- Next action: Start Phase 4, step 4.1 (seeded bot runs, then retune level 1; the Spheres made it harder).
+- Status: phases 1 to 4 of 7 done (2026-12-12). Phase 5 not started.
+- Next action: Start Phase 5, step 5.1 (rename the scene to Level_01, then menus and level select).
 - Recommended model for the next phase: Sonnet (phase 1 ran on Opus 5 at the user's go-ahead)
 - Branch: `phased-game-depth` (branched from master at 8393715)
 
@@ -10,8 +10,8 @@
 Turn the one-level prototype into a small game with choices in it. Done means: towers can be upgraded and sold from the radial menu; a third tower (Fire) and one new enemy are in play; there is a main menu with level select, a pause menu and a second map; both levels are tuned with the bot so that a win takes some thought; tower numbers live in a data file; and the Windows build contains all of it. The user's only jobs stay the same: "play and give feedback".
 
 ## Progress
-- Phases done: 3 of 7
-- Steps done: 23 of 48
+- Phases done: 4 of 7
+- Steps done: 28 of 48
 
 ## How the work is checked (applies to every phase)
 - Close the Unity editor first. `bash tools/smoke-test.sh` must exit 0 at the end of every phase (16 tests today; each phase adds its own).
@@ -75,15 +75,15 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - Recommended model: Sonnet
 - Why this tier: tool work plus tuning against a stated target.
 - Done when: `tools/balance-report.sh` runs 3 seeded games and prints min, mean and max; the bot uses upgrades and the Fire tower; level 1 has 8 waves; the bot wins at least 2 of 3 runs with a mean of 3 to 7 HP left; a bot that never upgrades loses.
-- Status: not started
+- Status: done (see Results)
 
 | # | Step | Status |
 |---|------|--------|
-| 4.1 | [BalanceReport.cs](../../Assets/Tests/PlayMode/BalanceReport.cs): seed `UnityEngine.Random` per run (seeds 1, 2, 3), run the level 3 times in one invocation, and write a table per run plus min / mean / max castle HP and gold to `Logs/SmokeTest/balance.txt`. Take the level's scene name as a parameter (environment variable `BALANCE_LEVEL`), ready for level 2. | not started |
-| 4.2 | Bot strategies, selected by `BALANCE_BOT`: `build-only` (today's bot), `upgrader` (after 3 towers, spend on the cheapest upgrade of the tower covering the most path before building more), `mixed` (adds a Fire tower at the base nearest a path corner). The report names the strategy. | not started |
-| 4.3 | Extend [hexGRidTest.json](../../Assets/Resources/Waves/hexGRidTest.json) from 5 to 8 waves: keep waves 1-3 as the gentle start, add Sphere rushes from wave 4, a mixed heavy wave 6, a double Gold wave 7 and a final wave with everything. | not started |
-| 4.4 | Tune `economy.json`, `towers.json` and the wave file until the targets in "Done when" hold. Record each setting tried and its 3-run result in Results (one line each), so the next pass does not repeat them. | not started |
-| 4.5 | Update `WaveTest` and any test that assumes 5 waves. Smoke test, build, save. Tell the user the build is ready for an optional play-test (not a stop). | not started |
+| 4.1 | [BalanceReport.cs](../../Assets/Tests/PlayMode/BalanceReport.cs): seed `UnityEngine.Random` per run (seeds 1, 2, 3), run the level 3 times in one invocation, and write a table per run plus min / mean / max castle HP and gold to `Logs/SmokeTest/balance.txt`. Take the level's scene name as a parameter (environment variable `BALANCE_LEVEL`), ready for level 2. | done |
+| 4.2 | Bot strategies, selected by `BALANCE_BOT`: `build-only` (today's bot), `upgrader` (after 3 towers, spend on the cheapest upgrade of the tower covering the most path before building more), `mixed` (adds a Fire tower at the base nearest a path corner). The report names the strategy. | done |
+| 4.3 | Extend [hexGRidTest.json](../../Assets/Resources/Waves/hexGRidTest.json) from 5 to 8 waves: keep waves 1-3 as the gentle start, add Sphere rushes from wave 4, a mixed heavy wave 6, a double Gold wave 7 and a final wave with everything. | done |
+| 4.4 | Tune `economy.json`, `towers.json` and the wave file until the targets in "Done when" hold. Record each setting tried and its 3-run result in Results (one line each), so the next pass does not repeat them. | done |
+| 4.5 | Update `WaveTest` and any test that assumes 5 waves. Smoke test, build, save. Tell the user the build is ready for an optional play-test (not a stop). | done |
 
 ### Phase 5: Main menu, level select, pause and speed
 - Recommended model: Sonnet
@@ -143,6 +143,29 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - 2026-12-12: Out of scope for this plan: sound and music, new art, more than two levels, platforms other than Windows, tower targeting modes (first / strongest), and the unused buff system (candidates for the next plan: a slowing tower would use it).
 
 ## Results
+
+### Phase 4 (done 2026-12-12; commit: "Phase 4: eight waves, a smarter bot, and a balance pass" on this branch)
+Level 1 is eight waves now (5, 10, 10, 20, 27, 32, 41 and 81 units), ending with everything at once. The bot plays three seeded games per run and reports each one plus min, mean and max, and it has three strategies, chosen with `BALANCE_BOT`: `build-only` (never upgrades), `upgrader` (the default: spreads six towers, then buys whichever is cheaper, a new tower or a level) and `mixed` (the same with Fire towers in its build order). `BALANCE_LEVEL` picks the scene, ready for level 2.
+
+Where it landed: the upgrading bot wins 3 of 3 at 9, 6 and 3 HP of 10 (mean 6.0), the mixed bot 3 of 3 at 5, 5 and 8 (mean 6.0), and the bot that never upgrades loses 3 of 3 - it fills all twelve bases and then sits on 700 to 1,280 gold it cannot spend. Upgrades are now the point of the economy, which is what this phase was for. Eight settings were tried; the log above has each one and why it was dropped.
+
+The bot earned its keep: a fully upgraded Ballista reloads faster than its firing animation, so it came off cooldown with nothing loaded and threw on every shot. A player who upgraded a Ballista would have hit this immediately. Fixed in [Ballista.cs](../../Assets/Scripts/Towers/Ballista.cs), with `AMaxedTowerKeepsShootingWithoutThrowing` to keep it fixed.
+
+Verified: 42 tests pass. Windows build succeeded, 161 MB. 30 s scene run: 0 errors, 0 warnings.
+
+Known and not fixed: the level peaks in the middle. Waves 3 to 5 take all the damage; waves 6, 7 and 8 cost nothing in every run, because by then twelve maxed towers beat anything the level can field. Making 6 to 8 heavier did not help (attempt 3 above): the ceiling is the board, not the wave size. Fixing it properly needs more bases, tougher late units, or an income curve that never allows a maxed board, which is a design decision worth putting to the user after a play-test rather than guessing at.
+
+### Phase 4 tuning log (3 seeded runs each, bot 'upgrader' unless said otherwise)
+| # | Setting | Result |
+|---|---------|--------|
+| 1 | 8 waves as first written; rewards and costs as phase 3 left them | wins 3/3, HP 6, 6, 9 (mean 7.0). All the damage fell in waves 3-4; waves 6-8 cost nothing. |
+| 2 | Same, bot 'build-only' | losses 3/3, dead by wave 7-8 with 707-1279 gold unspent and every base full. Upgrades are needed to win, as intended. |
+| 3 | Waves 3-4 eased, waves 6-8 made heavier (32/41/81 units) | wins 3/3, HP 9, 10, 10 (mean 9.7), 996 gold left over. Backwards: easing the early waves let it keep its HP, max all 12 towers by wave 6 and walk the rest. The ceiling, not the wave size, is the problem. |
+| 4 | Rewards cut ~30%, wave bonus 25 to 20, upgrades ~50% dearer | losses 3/3, dead on wave 4 with 4 towers. Three cuts at once was far too much. |
+| 5 | Rewards ~15% below the original, wave bonus back to 25, upgrades stay dear | losses 3/3, dead on wave 5 with 5 towers. |
+| 6 | Same, but the bot spreads 6 towers before upgrading and then buys whichever is cheaper (a build or a level) | losses 3/3, wave 5, 7 towers. The bot's old rule was part of the problem, but not all of it: income is the dominant lever. |
+| 7 | Rewards back to their original values, upgrades stay dear, new bot | wins 2/3, HP 0, 2, 7 (mean 3.0). Target met, but wave 4 alone cost up to 6 HP: a spike, not a curve. |
+| 8 | Same, wave 4 thinned (yellow swarm 8 to 6, spheres 3 to 2) | **kept**: wins 3/3, HP 9, 6, 3 (mean 6.0). Build-only still loses 3/3. |
 
 ### Phase 3 (done 2026-12-12; commit: "Phase 3: Fire tower and the Sphere unit" on this branch)
 The Fire tower is a real tower now. [FireTower.cs](../../Assets/Scripts/Towers/FireTower.cs) has no projectile: every `attackSpeed` seconds it burns every unit within its short range at once, and its flames only play while something is in reach. It builds, upgrades and sells like the others. The 2018 prefab carried a plain `Tower` with every number at zero, so [Phase3Setup.cs](../../Assets/Editor/Phase3Setup.cs) swapped its script, gave it a range trigger, listed it in the scene's buildable towers, and removed the three decorative copies on the cliff, which as working towers would have shot for free.

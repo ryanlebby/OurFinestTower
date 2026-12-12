@@ -35,11 +35,20 @@ public class Ballista : Tower
 
             if (TargetedEnemy != null)
             {
-                anim.Play("Fire");
-                LoadedProjectile.Fire(TargetedEnemy, ProjectileSpawnPoint);
-                LoadedProjectile.Origin = this.transform;
-                LoadedProjectile = null;
-                StartCoroutine("WaitForAttackCooldown");
+                // An upgraded Ballista reloads faster than its firing animation, so it can come
+                // off cooldown with nothing loaded: load now rather than fire an arrow that
+                // isn't there.
+                if (LoadedProjectile == null)
+                    LoadProjectile();
+
+                if (LoadedProjectile != null)
+                {
+                    anim.Play("Fire");
+                    LoadedProjectile.Fire(TargetedEnemy, ProjectileSpawnPoint);
+                    LoadedProjectile.Origin = this.transform;
+                    LoadedProjectile = null;
+                    StartCoroutine("WaitForAttackCooldown");
+                }
             }
         }
     }

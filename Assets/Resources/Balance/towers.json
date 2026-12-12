@@ -6,8 +6,8 @@
             "cost": 50,
             "levels": [
                 { "power": 12, "attackSpeed": 1.2, "range": 12, "upgradeCost": 0 },
-                { "power": 18, "attackSpeed": 1.0, "range": 13, "upgradeCost": 30 },
-                { "power": 27, "attackSpeed": 0.85, "range": 14, "upgradeCost": 45 }
+                { "power": 18, "attackSpeed": 1.0, "range": 13, "upgradeCost": 45 },
+                { "power": 27, "attackSpeed": 0.85, "range": 14, "upgradeCost": 70 }
             ]
         },
         {
@@ -15,8 +15,8 @@
             "cost": 90,
             "levels": [
                 { "power": 5, "attackSpeed": 0.6, "range": 6, "upgradeCost": 0 },
-                { "power": 7, "attackSpeed": 0.55, "range": 6.5, "upgradeCost": 55 },
-                { "power": 10, "attackSpeed": 0.5, "range": 7, "upgradeCost": 80 }
+                { "power": 7, "attackSpeed": 0.55, "range": 6.5, "upgradeCost": 70 },
+                { "power": 10, "attackSpeed": 0.5, "range": 7, "upgradeCost": 110 }
             ]
         },
         {
@@ -24,8 +24,8 @@
             "cost": 70,
             "levels": [
                 { "power": 8, "attackSpeed": 1.5, "range": 24, "upgradeCost": 0 },
-                { "power": 12, "attackSpeed": 1.25, "range": 26, "upgradeCost": 42 },
-                { "power": 18, "attackSpeed": 1.05, "range": 28, "upgradeCost": 63 }
+                { "power": 12, "attackSpeed": 1.25, "range": 26, "upgradeCost": 60 },
+                { "power": 18, "attackSpeed": 1.05, "range": 28, "upgradeCost": 95 }
             ]
         }
     ]
