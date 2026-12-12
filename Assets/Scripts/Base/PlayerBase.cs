@@ -38,8 +38,7 @@ public class PlayerBase : MonoBehaviour {
     {
         if (other.tag == "Unit")
         {
-            TakeDamage(1);
-            other.GetComponent<Unit>().Deactivate();
+            other.GetComponent<Unit>().ReachedEnd();
         }
     }
 }

@@ -15,7 +15,10 @@ public class MainPanel : MonoBehaviour {
 
         var canvas = GetComponentInParent<Canvas>();
         if (canvas != null)
-            GameOverPanel.Create(canvas.rootCanvas);
+        {
+            WaveDisplay.Create(canvas.rootCanvas);
+            GameOverPanel.Create(canvas.rootCanvas); // last, so it draws on top
+        }
 	}
 
     public void SetBaseHPDisplay(int current, int max)

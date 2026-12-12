@@ -41,6 +41,15 @@ public class Unit : MonoBehaviour {
         }            
     }
 
+    /// <summary>The unit got to the end of its path: it hits the castle and leaves the field.</summary>
+    public void ReachedEnd()
+    {
+        var castle = FindFirstObjectByType<PlayerBase>();
+        if (castle != null)
+            castle.TakeDamage(1);
+        Deactivate();
+    }
+
     public void Deactivate()
     {
         GameManager.Instance.ActiveUnits.Remove(this);

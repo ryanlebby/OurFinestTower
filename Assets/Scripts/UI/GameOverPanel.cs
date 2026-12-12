@@ -2,37 +2,40 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Full-screen "Defeat" overlay with a Restart button. Built entirely in code
-/// (see Create) so the scene does not need to be edited by hand.
+/// Full-screen end-of-game overlay (Defeat or Victory) with a restart button.
+/// Built entirely in code (see Create) so the scene does not need to be edited by hand.
 /// </summary>
 public class GameOverPanel : MonoBehaviour
 {
+    static readonly Color DefeatColor = new Color(0.9f, 0.2f, 0.15f);
+    static readonly Color VictoryColor = new Color(1f, 0.8f, 0.2f);
+
     public Text Title { get; private set; }
+    public Text Subtitle { get; private set; }
+    public Text ButtonLabel { get; private set; }
     public Button RestartButton { get; private set; }
     public bool IsShowing { get { return content != null && content.activeSelf; } }
 
     private GameObject content;
     private GameManager subscribedTo;
 
-    /// <summary>Builds the panel as the top-most child of the given canvas (hidden until defeat).</summary>
+    /// <summary>Builds the panel as the top-most child of the given canvas (hidden until the game ends).</summary>
     public static GameOverPanel Create(Canvas canvas)
     {
-        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
         var root = new GameObject("GameOverPanel", typeof(RectTransform));
         root.transform.SetParent(canvas.transform, false);
-        Stretch(root.GetComponent<RectTransform>());
+        UIBuilder.Stretch(root.GetComponent<RectTransform>());
         var panel = root.AddComponent<GameOverPanel>();
 
         // Dimmed background that also blocks clicks on the HUD underneath.
-        panel.content = new GameObject("Content", typeof(RectTransform), typeof(Image));
-        panel.content.transform.SetParent(root.transform, false);
-        Stretch(panel.content.GetComponent<RectTransform>());
-        panel.content.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
+        panel.content = UIBuilder.AddPanel(root.transform, "Content", new Color(0f, 0f, 0f, 0.75f));
+        UIBuilder.Stretch(panel.content.GetComponent<RectTransform>());
 
-        panel.Title = AddText(panel.content.transform, font, "DEFEAT", 96, new Color(0.9f, 0.2f, 0.15f), new Vector2(0, 90));
-        AddText(panel.content.transform, font, "The castle has fallen.", 32, Color.white, new Vector2(0, 0));
-        panel.RestartButton = AddButton(panel.content.transform, font, "Restart", new Vector2(0, -100));
+        var parent = panel.content.transform;
+        panel.Title = UIBuilder.AddText(parent, "DEFEAT", 96, DefeatColor, new Vector2(0, 90));
+        panel.Subtitle = UIBuilder.AddText(parent, "The castle has fallen.", 32, Color.white, new Vector2(0, 0));
+        panel.RestartButton = UIBuilder.AddButton(parent, "Restart", new Vector2(260, 70), new Vector2(0, -100), new Color(0.25f, 0.6f, 0.25f));
+        panel.ButtonLabel = panel.RestartButton.GetComponentInChildren<Text>();
         panel.RestartButton.onClick.AddListener(() => GameManager.Instance.Restart());
 
         root.transform.SetAsLastSibling();
@@ -54,49 +57,26 @@ public class GameOverPanel : MonoBehaviour
 
     void OnStateChanged(GameManager.GameState state)
     {
-        content.SetActive(state == GameManager.GameState.Defeat);
+        if (state == GameManager.GameState.Defeat)
+        {
+            Title.text = "DEFEAT";
+            Title.color = DefeatColor;
+            Subtitle.text = "The castle has fallen.";
+            ButtonLabel.text = "Restart";
+        }
+        else if (state == GameManager.GameState.Victory)
+        {
+            var spawner = FindFirstObjectByType<UnitSpawner>();
+            Title.text = "VICTORY";
+            Title.color = VictoryColor;
+            Subtitle.text = spawner != null && spawner.TotalWaves > 0
+                ? string.Format("The castle stands! All {0} waves defeated.", spawner.TotalWaves)
+                : "The castle stands!";
+            ButtonLabel.text = "Play Again";
+        }
+
+        content.SetActive(state != GameManager.GameState.Playing);
         if (IsShowing)
             transform.SetAsLastSibling();
-    }
-
-    static void Stretch(RectTransform rt)
-    {
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
-    }
-
-    static Text AddText(Transform parent, Font font, string value, int size, Color color, Vector2 position)
-    {
-        var go = new GameObject("Text_" + value.Split(' ')[0], typeof(RectTransform), typeof(Text));
-        go.transform.SetParent(parent, false);
-        var rt = go.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(900, size * 1.4f);
-        rt.anchoredPosition = position;
-
-        var text = go.GetComponent<Text>();
-        text.font = font;
-        text.text = value;
-        text.fontSize = size;
-        text.fontStyle = size >= 64 ? FontStyle.Bold : FontStyle.Normal;
-        text.color = color;
-        text.alignment = TextAnchor.MiddleCenter;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    static Button AddButton(Transform parent, Font font, string label, Vector2 position)
-    {
-        var go = new GameObject("Btn_" + label, typeof(RectTransform), typeof(Image), typeof(Button));
-        go.transform.SetParent(parent, false);
-        var rt = go.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(260, 70);
-        rt.anchoredPosition = position;
-        go.GetComponent<Image>().color = new Color(0.25f, 0.6f, 0.25f);
-
-        var text = AddText(go.transform, font, label, 36, Color.white, Vector2.zero);
-        text.rectTransform.sizeDelta = rt.sizeDelta;
-        return go.GetComponent<Button>();
     }
 }

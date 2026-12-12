@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour {
 
-    public enum GameState { Playing, Defeat }
+    public enum GameState { Playing, Defeat, Victory }
 
     public List<Unit> ActiveUnits = new List<Unit>();
     public List<UnitPath> Paths;
@@ -28,12 +28,23 @@ public class GameManager : MonoBehaviour {
     /// <summary>Ends the game as a loss: freezes time and notifies listeners (the game-over panel).</summary>
     public void TriggerDefeat()
     {
+        EndGame(GameState.Defeat);
+    }
+
+    /// <summary>Ends the game as a win (all waves cleared).</summary>
+    public void TriggerVictory()
+    {
+        EndGame(GameState.Victory);
+    }
+
+    private void EndGame(GameState result)
+    {
         if (State != GameState.Playing)
             return;
 
-        State = GameState.Defeat;
+        State = result;
         Time.timeScale = 0f;
-        Debug.Log("Game over: defeat");
+        Debug.Log("Game over: " + result);
 
         if (StateChanged != null)
             StateChanged(State);

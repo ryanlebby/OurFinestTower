@@ -14,11 +14,14 @@ public class Pathing : MonoBehaviour {
     private Vector3 SpawnLocation;
     
 
+    // Awake: Reset() needs unit even if the unit was pooled before its Start ran.
+    void Awake()
+    {
+        unit = GetComponent<Unit>();
+    }
+
     void Start()
     {
-        //Path = GameManager.Instance.GetUnitPath();
-
-        unit = GetComponent<Unit>();
         SpawnLocation = PositionClampY(Path.At(0).transform);       
     }
 
@@ -66,7 +69,13 @@ public class Pathing : MonoBehaviour {
             {
                 var pathNode = Path.At(curIndex);
                 target = PositionClampY(pathNode);
-            }                
+            }
+            else
+            {
+                // Normally the castle's trigger catches the unit first; this makes
+                // sure a unit can never stand at the end forever (which would block victory).
+                unit.ReachedEnd();
+            }
         }
     }
 
