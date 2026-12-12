@@ -186,16 +186,35 @@ public static class LowPoly
             }
         }
 
-        /// <summary>A spike from one point to another, square in section: obsidian, thorns.</summary>
+        /// <summary>
+        /// A spike from one point to another: obsidian, thorns, an arrowhead, a crystal.
+        ///
+        /// The base ring is built across the spike's own axis rather than in the ground plane. It
+        /// used to be the latter, which is only the same thing for a spike pointing straight up:
+        /// anything else got a ring lying along its own length, so a sideways spike collapsed into
+        /// a flat fan and a downward one came out inside out and showed its black outline shell.
+        /// </summary>
         public void Spike(Vector3 from, Vector3 to, float radius, int sides, int swatch)
         {
+            var along = (to - from).normalized;
+            var side = Vector3.Cross(along, Mathf.Abs(along.y) > 0.9f ? Vector3.forward : Vector3.up).normalized * radius;
+            // Cross(side, along), not Cross(along, side): this is the order that leaves a spike
+            // pointing straight up wound exactly as it was before, which is the case that was right.
+            var up = Vector3.Cross(side, along).normalized * radius;
+
             for (int i = 0; i < sides; i++)
             {
-                var a = from + Ring(i, sides, radius);
-                var b = from + Ring(i + 1, sides, radius);
+                var a = from + Round(side, up, i, sides);
+                var b = from + Round(side, up, i + 1, sides);
                 Triangle(a, to, b, swatch);
                 Triangle(from, a, b, swatch);
             }
+        }
+
+        static Vector3 Round(Vector3 side, Vector3 up, int step, int sides)
+        {
+            float angle = step / (float)sides * Mathf.PI * 2f;
+            return side * Mathf.Cos(angle) + up * Mathf.Sin(angle);
         }
 
         /// <summary>A limb between two points: arms, roots, fallen branches.</summary>
@@ -211,10 +230,10 @@ public static class LowPoly
             for (int i = 0; i < 4; i++)
             {
                 int j = (i + 1) % 4;
-                Quad(near[i], far[i], far[j], near[j], swatch);
+                Quad(near[j], far[j], far[i], near[i], swatch);
             }
 
-            Quad(far[0], far[1], far[2], far[3], swatch);
+            Quad(far[3], far[2], far[1], far[0], swatch);
         }
 
         /// <summary>A thin tapering blade: reeds, grass, feathers.</summary>

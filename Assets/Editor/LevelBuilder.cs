@@ -17,7 +17,10 @@ public static class LevelBuilder
     const string Template = "Assets/Scenes/Level_01.unity";
     const string SceneFolder = "Assets/Scenes/";
 
-    const string TowerBase = "Prefab_TowerBase1";
+    // The generated base: a hexagon the shape of the cell it sits on, where the 2018 one was a
+    // round pad with a tower stamped on it, turned to a random angle. It also starts at its own
+    // origin rather than a tile's height above it, so it is placed on the tile top like the rest.
+    const string TowerBase = "Prefab_TowerBase_Gen";
     const string Waypoint = "Prefab_Waypoint";
 
     // The template's own castle is the 2018 building: one square keep with four corner towers in
@@ -70,7 +73,10 @@ public static class LevelBuilder
         var waypointCells = LevelLayout.ParseCells(layout.waypoints, null, "waypoints");
         var scene = EditorSceneManager.OpenScene(Template, OpenSceneMode.Single);
 
-        var castle = FindByPrefabName("Prefab_Castle");
+        // By its component, not its name: the template's castle has been swapped once already
+        // and may be again, and this is how the game itself finds it at runtime.
+        var standing = Object.FindFirstObjectByType<PlayerBase>();
+        var castle = standing == null ? null : standing.gameObject;
         var unitPath = Object.FindFirstObjectByType<UnitPath>();
         var grid = Object.FindFirstObjectByType<HexGrid>();
         var spawner = Object.FindFirstObjectByType<UnitSpawner>();
@@ -128,7 +134,7 @@ public static class LevelBuilder
         foreach (var cell in LevelLayout.ParseCells(layout.forest, null, "forest"))
             Place(LevelLayout.ScatterOn(biome, cell), cell, ForestY + layout.HeightAt(cell), grid);
         foreach (var cell in LevelLayout.ParseCells(layout.bases, null, "bases"))
-            Place(TowerBase, cell, 0f, grid);
+            Place(TowerBase, cell, ForestY + layout.HeightAt(cell), grid);
 
         // Units appear at the first cell of the path and walk to the castle, which stands on the last.
         spawner.transform.position = LevelLayout.WorldPosition(pathCells[0]);
