@@ -1,10 +1,10 @@
 # Master plan
 
 ## Start here
-- Status: Upgrading the 2018 prototype to Unity 6.3 LTS on `upgrade/unity-6`. Phases 1 (legacy asset cleanup) and 2 (first open in 6000.3.11f1) are done: all scripts compile in Unity 6. Phase 3: an automated smoke test plays `hexGRidTest` for 30 s with 0 errors; screenshots show the map, towers, units and HUD rendering correctly.
-- Next action: User play-tests `hexGRidTest` in Unity 6 (camera, tower placement) and reports anything that feels broken; then phase 4 of [plans/unity6-upgrade.md](plans/unity6-upgrade.md) (visible meta files, Windows build command).
+- Status: The Unity 6.3 LTS upgrade is complete on `upgrade/unity-6` (all 4 phases). `hexGRidTest` passes the smoke test, the user confirmed camera and tower placement work, and the Windows build runs. Not yet merged to master.
+- Next action: Merge `upgrade/unity-6` into master (user's call), then start gameplay with M-004 (game over).
 - Branch: upgrade/unity-6
-- Build/test: Unity 6000.3.11f1. Compile check: `"C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor/Unity.exe" -batchmode -quit -projectPath . -logFile <log>` then look for `error CS` / `Tundra build success` in the log. Smoke test: `bash tools/smoke-test.sh` (plays `hexGRidTest` for 30 s; exit 0 = pass; results, `summary.txt` and screenshots go to `Logs/SmokeTest/`). Close the editor first; it locks the project.
+- Build/test: Unity 6000.3.11f1; close the editor first (it locks the project). Smoke test: `bash tools/smoke-test.sh` (plays `hexGRidTest` for 30 s; exit 0 = pass; `summary.txt` and screenshots in `Logs/SmokeTest/`). Windows build: `bash tools/build-windows.sh` (output `Build/Windows/OurFinestTower.exe`, log `Logs/Build/unity.log`).
 - Last updated: 2026-12-12
 
 ## Goal
@@ -13,18 +13,19 @@
 ## Current items
 | ID | Type | Item | Status | Plan | Notes |
 |----|------|------|--------|------|-------|
-| M-001 | task | Upgrade project to Unity 6.3 LTS (6000.3.11f1) | in progress | [unity6-upgrade.md](plans/unity6-upgrade.md) | Includes asset cleanup and setting `hexGRidTest` as the build scene; blocks everything below |
+| M-001 | task | Upgrade project to Unity 6.3 LTS (6000.3.11f1) | waiting | [unity6-upgrade.md](plans/unity6-upgrade.md) | All phases done on `upgrade/unity-6`; waiting to be merged to master |
 | M-003 | task | Implement the radial tower menu | todo | - | [RadialMenu.cs](../Assets/Scripts/UI/RadialMenu.cs) is an empty stub; placement goes through [PlaceTower_HexGrid.cs](../Assets/Scripts/Hex%20Grid/PlaceTower_HexGrid.cs) |
 | M-004 | task | Add the lose condition (game over) | todo | - | [PlayerBase.KillBase](../Assets/Scripts/Base/PlayerBase.cs) only logs and resets HP |
 | M-005 | task | Add a wave system and a win condition | todo | - | [UnitSpawner.cs](../Assets/Scripts/Units/UnitSpawner.cs) spawns randomly on a timer |
 | M-006 | concern | Buff/debuff system is untested | todo | - | Added in 4be9ff9 as "untested"; see [Buffs-Debuffs/](../Assets/Scripts/Buffs-Debuffs/) |
-| M-009 | task | Set up a code-first workflow so the game can be developed without manual editor work | in progress | - | Done: batch-mode smoke test with screenshots ([tools/smoke-test.sh](../tools/smoke-test.sh)). Still to do: build script, levels and waves defined as data |
+| M-009 | task | Set up a code-first workflow so the game can be developed without manual editor work | in progress | - | Done: smoke test with screenshots ([tools/smoke-test.sh](../tools/smoke-test.sh)) and Windows build ([tools/build-windows.sh](../tools/build-windows.sh)). Still to do: levels and waves defined as data |
+| M-010 | concern | `Tower.name` hides `Object.name` (warning CS0108) | todo | - | [Tower.cs:9](../Assets/Scripts/Towers/Tower.cs#L9); renaming the field would lose its serialized values in prefabs, so use `new` or migrate with `[FormerlySerializedAs]` |
 | M-008 | idea | Add edit-mode/play-mode tests for core logic | todo | - | Candidates: hex grid math, ObjectPool, Tower targeting; easier after M-001 (Test Framework package) |
 
 ## Plans
 | Plan | Summary | Status |
 |------|---------|--------|
-| [plans/unity6-upgrade.md](plans/unity6-upgrade.md) | 4 phases: git-only asset cleanup, open in 6000.3, make `hexGRidTest` play, housekeeping and build | phases 1-3 done except user play-test |
+| [plans/unity6-upgrade.md](plans/unity6-upgrade.md) | 4 phases: git-only asset cleanup, open in 6000.3, make `hexGRidTest` play, housekeeping and build | done; waiting for merge |
 
 ## Decisions
 - 2026-12-12 Created `__master-plan/` as the single place for project planning; no earlier plan files existed.

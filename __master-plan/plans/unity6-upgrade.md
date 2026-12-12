@@ -32,7 +32,8 @@ The first batch-mode run took about 80 s to import and exited 0. Assembly-CSharp
 1. Batch mode: `Unity.exe -batchmode -quit -accept-apiupdate -projectPath <repo> -logFile <log>` (6000.3.11f1 is at `C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor/Unity.exe`).
 2. Fix compile errors in `Assets/Scripts` and the kept Standard Assets scripts.
 
-## Phase 3: Make it play - DONE except step 5
+## Phase 3: Make it play - DONE
+The user play-tested on 2026-12-12: camera and tower placement work.
 The smoke test ([SceneSmokeTest.cs](../../Assets/Tests/PlayMode/SceneSmokeTest.cs), run with `bash tools/smoke-test.sh`) found one bug: `PlayerBase.Start` used `MainPanel.Instance` before `MainPanel.Start` had set it (the order of Start calls is not guaranteed). Fixed by setting `Instance` in `Awake` in MainPanel and GameManager. After the fix: 0 errors and 0 warnings in 30 s. Screenshots show no pink materials, Fire Tower particles working, units pathing, and the HUD HP dropping as units reach the castle. The custom shaders needed no changes. The old Input Manager is still active (`activeInputHandler: 0`).
 
 1. Build Settings already lists only `hexGRidTest` (done in phase 1). Consider renaming it, for example to `Level_01`.
@@ -41,6 +42,8 @@ The smoke test ([SceneSmokeTest.cs](../../Assets/Tests/PlayMode/SceneSmokeTest.c
 4. Keep the old Input Manager (Active Input Handling: Input Manager or Both).
 5. User play-test: camera, tower placement, unit pathing, projectiles, castle HP display.
 
-## Phase 4: Housekeeping
+## Phase 4: Housekeeping - DONE
+Switched meta files to Visible. Added [BuildScript.cs](../../Assets/Editor/BuildScript.cs) and `tools/build-windows.sh`. The first build failed because `HexGridEditor.cs` (editor-only code) was outside an `Editor` folder; it worked in 2018 only because nobody had built the player. Moved it to `Assets/Editor/` and removed unused `using UnityEditor;` lines from `DarkMatter.cs` and `Unit.cs`. The build now succeeds (37 s, 161 MB), and the player runs headless for 15 s with no errors.
+
 1. Set meta files to Visible (currently `Hidden Meta Files`). Asset Serialization is already Force Text.
 2. Do a Windows build to `Build/` and record the working build command in the master plan.
