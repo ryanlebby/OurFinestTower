@@ -1,0 +1,144 @@
+# Game depth: tower upgrades, a third tower, level select and a second map
+
+## Start here
+- Status: not started (plan written 2026-12-12, waiting for the user's go-ahead)
+- Next action: Get the user's answer on the left tower panel (see Decisions), then start Phase 1.
+- Recommended model for the next phase: Sonnet
+- Branch: `phased-game-depth` (branched from master at 8393715)
+
+## Goal
+Turn the one-level prototype into a small game with choices in it. Done means: towers can be upgraded and sold from the radial menu; a third tower (Fire) and one new enemy are in play; there is a main menu with level select, a pause menu and a second map; both levels are tuned with the bot so that a win takes some thought; tower numbers live in a data file; and the Windows build contains all of it. The user's only jobs stay the same: "play and give feedback".
+
+## Progress
+- Phases done: 0 of 7
+- Steps done: 0 of 48
+
+## How the work is checked (applies to every phase)
+- Close the Unity editor first. `bash tools/smoke-test.sh` must exit 0 at the end of every phase (16 tests today; each phase adds its own).
+- UI changes are checked with test screenshots in `Logs/SmokeTest/`, which Claude looks at before calling a step done.
+- Balance changes are checked with `bash tools/balance-report.sh` (3 runs minimum, see Phase 4).
+- Each phase ends with a fresh `bash tools/build-windows.sh`, so the user can play the latest state at any time. Play-tests are welcome after any phase but only the last one is required.
+
+## Phases
+
+### Phase 1: Tower numbers as data
+- Recommended model: Sonnet
+- Why this tier: several files change, but the approach is fully specified here.
+- Done when: towers get cost, damage, attack time and range from `Resources/Balance/towers.json`; changing a number in that file changes the game without touching a prefab; new edit-mode tests pass; smoke test passes; bot result is unchanged (wins with 8-9 HP).
+- Status: not started
+
+| # | Step | Status |
+|---|------|--------|
+| 1.1 | Add `Assets/Scripts/Towers/TowerCatalog.cs`: classes `TowerLevel {power, attackSpeed, range, upgradeCost}`, `TowerDef {name, cost, levels[]}`, `TowerCatalog {sellRefund, towers[]; FromJson; Load(); Get(name); Validate()}`, same style as [Economy.cs](../../Assets/Scripts/Economy.cs). `upgradeCost` on a level is the price to reach it (0 on level 1). | not started |
+| 1.2 | Create `Assets/Resources/Balance/towers.json` with today's numbers as level 1: Ballista cost 50, power 12, attackSpeed 1.2, range 12; Mystic cost 70, power 8, attackSpeed 1.5, range 24. Add levels 2 and 3 (first guess: +50% power per level, attack time x0.85, range +10%; upgrade costs 60% and 90% of the build cost). `sellRefund` 0.7. | not started |
+| 1.3 | Load the catalog in `GameManager.Awake` (`GameManager.Towers`). Remove `towerCosts` from [economy.json](../../Assets/Resources/Balance/economy.json) and `EconomySettings`; `PlaceTower.TowerCost` reads the catalog. Update [EconomySettingsTests.cs](../../Assets/Tests/EditMode/EconomySettingsTests.cs). | not started |
+| 1.4 | [Tower.cs](../../Assets/Scripts/Towers/Tower.cs): add `Level` (starts at 1), `TotalSpent`, and `ApplyLevel(int)` which copies power, attackSpeed and range from the catalog and updates the SphereCollider radius. Call it in `Start`. Prefab values stay as a fallback when a tower is not in the catalog. | not started |
+| 1.5 | Fix the projectile stat copy: [Projectile.Initialize](../../Assets/Scripts/Projectiles/Projectile.cs) adds the tower's power once when the projectile is created, so pooled projectiles would keep old numbers after an upgrade. Keep the prefab's own value as `basePower` and set `AttackPower = basePower + tower.AttackPower` and `Range` in `Fire` (or in `LoadProjectile`) every time. | not started |
+| 1.6 | Edit-mode tests `TowerCatalogTests`: parse, lookup, missing tower, validation (no levels, negative numbers, level 1 with an upgrade cost). Play-mode test `TowerTargetingTest`: a tower targets the nearest unit in range, drops a target that leaves range or dies, and ignores units out of range (part of M-008). | not started |
+| 1.7 | Run smoke test and one bot run; confirm the result matches the baseline. Build. Save. | not started |
+
+### Phase 2: Upgrade and sell from the radial menu
+- Recommended model: Sonnet
+- Why this tier: UI and game logic across a few files with the design decided below.
+- Done when: clicking a base with a tower opens a ring with Upgrade (price shown, greyed when unaffordable, hidden at max level) and Sell (refund shown); upgrading changes the tower's numbers and look; selling removes the tower, pays the refund and frees the base; a range ring shows while either menu is open; tests cover all of it.
+- Status: not started
+
+| # | Step | Status |
+|---|------|--------|
+| 2.1 | [TowerBase.cs](../../Assets/Scripts/Towers/TowerBase.cs): replace the `HasTower` bool with a `Tower` reference (`HasTower` becomes `Tower != null`). `PlaceTower.TryPlaceTower` sets it and sets `Tower.TotalSpent`. | not started |
+| 2.2 | Add `TowerActions` (static, or on PlaceTower): `UpgradeCost(tower)`, `CanUpgrade`, `TryUpgrade(tower)` (spends gold, `ApplyLevel(Level+1)`, adds to `TotalSpent`), `SellValue(tower)` (`floor(TotalSpent * sellRefund)`), `Sell(towerBase)` (adds gold, removes the tower from its `HexSlot.Contents`, destroys it with its pooled projectiles, clears `TowerBase.Tower`). Selling is allowed only while playing. | not started |
+| 2.3 | [RadialMenu.cs](../../Assets/Scripts/UI/RadialMenu.cs): two option sets. Free base: build options (as now). Occupied base: "Upgrade" and "Sell" buttons built with `UIBuilder` (text buttons: `Lv 2  30g`, `Sell +35g`). Remove the `Target.HasTower` auto-close and the `!towerBase.HasTower` open condition; refresh labels each time the menu opens and after an upgrade. | not started |
+| 2.4 | Build options stop depending on the side-panel buttons: make one option per tower in `GameManager.Prefabs_Towers` that is also in the catalog. Icons: add editor method `IconRenderer.RenderTowerIcons` (renders each tower prefab to a 128x128 transparent PNG in `Assets/Resources/Icons/Tower_<name>.png`, run in batch mode by `tools/render-icons.sh`); the menu loads them with `Resources.Load<Sprite>`. | not started |
+| 2.5 | Range ring: a `LineRenderer` circle (code-built, 48 segments, thin, semi-transparent) at the target base while the menu is open. Radius: the tower's current range on an occupied base; on a free base, the range of the option under the pointer. | not started |
+| 2.6 | Show a tower's level: scale the tower model 1.0 / 1.1 / 1.2 and add small gold pips above it (code-built, facing the camera with the existing `FaceCamera`). | not started |
+| 2.7 | Apply the left-panel decision (see Decisions). Default: remove the panel's tower buttons and `PlaceTower`'s placement mode, keep the castle HP bar as a small code-built HUD element at the top left, so the whole map is visible. Update [EconomyTest.cs](../../Assets/Tests/PlayMode/EconomyTest.cs) and [RadialMenuTest.cs](../../Assets/Tests/PlayMode/RadialMenuTest.cs) to match. | not started |
+| 2.8 | Play-mode test `UpgradeSellTest`: upgrade spends the right gold and raises damage and range; upgrade at max level or without gold does nothing; sell refunds 70% of everything spent and the base can be built on again; a pooled projectile fired after an upgrade does the new damage. Screenshot of each menu state. | not started |
+| 2.9 | Smoke test, look at the screenshots, build, save. | not started |
+
+### Phase 3: Fire tower and a fast enemy
+- Recommended model: Sonnet
+- Why this tier: new behaviour, but small and specified; the prefab change is one scripted step.
+- Done when: the Fire tower can be built, upgraded and sold like the others and damages every enemy inside its short range; the Sphere enemy appears in waves; both have tests; the two decorative Fire towers in the scene are gone or explained.
+- Status: not started
+
+| # | Step | Status |
+|---|------|--------|
+| 3.1 | Design as built: Fire is a short-range area tower with no projectile. Every `attackSpeed` seconds it damages all active units within `range` by `power`, and its existing particle effects play only while something is in range. It is the answer to dense groups; Ballista stays the single-target tower and Mystic the long-range splash tower. | not started |
+| 3.2 | Add `Assets/Scripts/Towers/FireTower.cs : Tower` (overrides the projectile loading; uses `RefreshUnitsInRange`). The prefab [PREFAB Tower_Fire.prefab](../../Assets/Prefabs%202.0/Towers/Fire%20Tower/PREFAB%20Tower_Fire.prefab) already carries a plain `Tower` component with all numbers at 0 and a `SnapToHexGrid`; swap its script reference to `FireTower` with an editor method (`ProjectMaintenance.ConvertFireTower`, run once in batch mode), add the range SphereCollider if it is missing, and add the prefab to `GameManager.Prefabs_Towers` in the scene the same way. | not started |
+| 3.3 | Add Fire to `towers.json` (first guess: cost 90, power 6, attackSpeed 0.5, range 7, three levels) and render its icon with `tools/render-icons.sh`. | not started |
+| 3.4 | The scene holds two decorative Fire tower instances (`PREFAB Tower_Fire (1)` and `(2)`). Check where they are; remove them if they sit on the map, since they would now attack. | not started |
+| 3.5 | New enemy: [Unit_Sphere.prefab](../../Assets/Prefabs%202.0/Units/Geometric/Unit_Sphere.prefab) (speed 8, health 45: very fast, fragile). Check that it has what the humanoids have (tag `Unit`, collider, `Pathing`, health bar, `ProjectileContactPoint`); fix by editor script if not. Add it to the spawner's `UnitPrefabs` and a kill reward (4) in `economy.json`. Cube and Cylinder stay out for now (they overlap the humanoids' roles). | not started |
+| 3.6 | Tests: `FireTowerTest` (damages every unit in range, none outside; no errors with zero units; survives the units it is hitting being killed). `WaveSetTests` accepts `Sphere`. | not started |
+| 3.7 | Smoke test, screenshot with all three towers built, build, save. | not started |
+
+### Phase 4: Smarter bot and a harder, longer level 1
+- Recommended model: Sonnet
+- Why this tier: tool work plus tuning against a stated target.
+- Done when: `tools/balance-report.sh` runs 3 seeded games and prints min, mean and max; the bot uses upgrades and the Fire tower; level 1 has 8 waves; the bot wins at least 2 of 3 runs with a mean of 3 to 7 HP left; a bot that never upgrades loses.
+- Status: not started
+
+| # | Step | Status |
+|---|------|--------|
+| 4.1 | [BalanceReport.cs](../../Assets/Tests/PlayMode/BalanceReport.cs): seed `UnityEngine.Random` per run (seeds 1, 2, 3), run the level 3 times in one invocation, and write a table per run plus min / mean / max castle HP and gold to `Logs/SmokeTest/balance.txt`. Take the level's scene name as a parameter (environment variable `BALANCE_LEVEL`), ready for level 2. | not started |
+| 4.2 | Bot strategies, selected by `BALANCE_BOT`: `build-only` (today's bot), `upgrader` (after 3 towers, spend on the cheapest upgrade of the tower covering the most path before building more), `mixed` (adds a Fire tower at the base nearest a path corner). The report names the strategy. | not started |
+| 4.3 | Extend [hexGRidTest.json](../../Assets/Resources/Waves/hexGRidTest.json) from 5 to 8 waves: keep waves 1-3 as the gentle start, add Sphere rushes from wave 4, a mixed heavy wave 6, a double Gold wave 7 and a final wave with everything. | not started |
+| 4.4 | Tune `economy.json`, `towers.json` and the wave file until the targets in "Done when" hold. Record each setting tried and its 3-run result in Results (one line each), so the next pass does not repeat them. | not started |
+| 4.5 | Update `WaveTest` and any test that assumes 5 waves. Smoke test, build, save. Tell the user the build is ready for an optional play-test (not a stop). | not started |
+
+### Phase 5: Main menu, level select, pause and speed
+- Recommended model: Sonnet
+- Why this tier: code-built UI following the existing `UIBuilder` pattern; scene creation is one editor script.
+- Done when: the game starts in a main menu; level 1 is playable from it; winning unlocks the next entry and offers "Next level" when there is one; Escape opens a pause menu (Resume, Restart, Main menu); a speed button switches 1x / 2x; progress survives a restart of the game; tests cover the flow.
+- Status: not started
+
+| # | Step | Status |
+|---|------|--------|
+| 5.1 | Rename the scene `hexGRidTest` to `Level_01` with `git mv` (scene, its `.meta`, the lighting settings folder and asset, and the wave file to `Waves/Level_01.json`). Update build settings, tests, tools and the master plan. Confirm no GUID changed. | not started |
+| 5.2 | `Assets/Resources/Levels/levels.json`: ordered list of `{id, scene, title, blurb}`. `LevelCatalog` loader plus `Progress` (static: `IsUnlocked(id)`, `MarkWon(id)`, best castle HP per level; stored in `PlayerPrefs`; `Progress.ResetAll()` for tests). Edit-mode tests for both. | not started |
+| 5.3 | Editor method `SceneBuilder.BuildMainMenu` creates `Assets/Scenes/MainMenu.unity` in batch mode (camera with a solid colour, EventSystem, Canvas, a `MainMenu` component) and makes it scene 0 in the build settings. `MainMenu` builds its UI in code: title, one button per level (locked ones greyed, best result shown), Quit. | not started |
+| 5.4 | [GameOverPanel.cs](../../Assets/Scripts/UI/GameOverPanel.cs): on Victory call `Progress.MarkWon`, and add "Next level" (only when one exists) and "Main menu" beside the existing button. `GameManager` gains `LoadLevel(scene)` and `LoadMainMenu()`; both reset `Time.timeScale`. | not started |
+| 5.5 | `PauseMenu` (code-built): Escape toggles it when no radial menu is open; it sets `Time.timeScale = 0` and offers Resume, Restart, Main menu. Make sure Escape closing the radial menu does not also open the pause menu in the same frame. | not started |
+| 5.6 | Speed button in the HUD (top right, under the gold): toggles `Time.timeScale` between 1 and 2 while playing; pause and game over override it and it resets on scene load. | not started |
+| 5.7 | Play-mode test `MenuFlowTest`: menu lists the levels with level 1 unlocked; starting level 1 loads it; a win unlocks the next entry; pause stops the clock and resume restores the chosen speed. Point the existing tests at `Level_01` by name instead of build index 0. | not started |
+| 5.8 | Smoke test, screenshots of the menu, pause and victory screens, build, save. | not started |
+
+### Phase 6: Level builder and the second map
+- Recommended model: Opus
+- Why this tier: the map format and scene generator are a design with trade-offs, and the generated scene has to match a hand-built 2018 scene whose structure is only partly known.
+- Done when: `bash tools/build-level.sh Level_02` creates `Assets/Scenes/Level_02.unity` from a text layout with no editor work; the scene loads, enemies walk the whole path to the castle, towers can be built on every base, and it appears in the main menu after level 1 is won; rebuilding from the same layout gives the same scene.
+- Status: not started
+
+| # | Step | Status |
+|---|------|--------|
+| 6.1 | Spike: read how `Level_01` is put together and write it down in Results: the `HexGrid` object and its folders (`Tiles`, `Decorations`, `Towers`, `Pathing`, `PlayerBases`, `Other`), grid size and tile radius, how tiles (grass 91, dirt 89, water 26, snow 12), forests (27), roads (5 straight, 3 at 60 degrees), tower bases (11), the 6 waypoints, the castle and `PlayerBase` are placed and referenced, and what `GameManager`, `UnitSpawner`, the camera and the Canvas need wired. | not started |
+| 6.2 | Decide and record the layout format. Starting proposal: `Assets/Levels/<name>.json` with `rows` (strings, one character per hex: `G` grass, `D` dirt, `W` water, `S` snow, `.` empty), `path` (ordered hex coordinates, spawn first, castle last), `bases` (hex coordinates), `decor` (hex coordinate plus `forest` or `mountain`), and camera start. Roads are derived from the path (straight or 60-degree piece, rotated to fit). | not started |
+| 6.3 | `Assets/Editor/LevelBuilder.cs`: copies a template (the non-map objects of `Level_01`: camera rig, light, Canvas, EventSystem, GameManager, UnitSpawner, TowerPlacer) into a new scene, instantiates the map prefabs with `PrefabUtility.InstantiatePrefab` under the right folders, creates waypoints and the `UnitPath`, places the castle and `PlayerBase`, wires all references, saves the scene and adds it to the build settings. `Validate` fails the build on: path leaving the map, path steps that are not neighbours, a base on the path, no castle. Add `tools/build-level.sh`. | not started |
+| 6.4 | Prove the builder on known ground: write `Assets/Levels/Level_01_check.json` describing level 1's path and bases, build it to a scratch scene, and compare with the real `Level_01` in screenshots (same road, same base positions). Fix differences, then delete the scratch scene. `Level_01` itself stays hand-built. | not started |
+| 6.5 | Design `Level_02`: a different shape from level 1, for example a longer S-shaped road with two tight corners and water in the middle, fewer bases near the castle, snow at the far end. Write `Assets/Levels/Level_02.json`, build it, add it to `levels.json`, and give it a first wave file `Waves/Level_02.json` (8 waves). | not started |
+| 6.6 | Edit-mode `LevelLayoutTests` (parsing and each validation rule). Play-mode `LevelsTest`: for every level in `levels.json`, the scene loads without errors, has a wave file, at least 6 free bases, and a unit spawned at 8x speed reaches the castle. | not started |
+| 6.7 | Top-down and normal-camera screenshots of `Level_02`; Claude reviews them and fixes what looks wrong (gaps, floating roads, bases off the tiles). Send one screenshot to the user. Smoke test, build, save. | not started |
+
+### Phase 7: Balance level 2, remaining tests, wrap-up
+- Recommended model: Sonnet-tier, run on Opus (follows Phase 6, avoids a model switch)
+- Why this tier: tuning against a stated target and mechanical tests.
+- Done when: level 2 meets its bot target; the remaining M-008 tests exist; all tests pass; the Windows build plays menu → level 1 → level 2; the branch is merged to master; the master plan and history are updated and this file is removed.
+- Status: not started
+
+| # | Step | Status |
+|---|------|--------|
+| 7.1 | Tune `Waves/Level_02.json` with the bot (`BALANCE_LEVEL=Level_02`, 3 seeded runs per strategy). Target: harder than level 1: the `upgrader` bot wins about half its runs with 1 to 5 HP, `build-only` loses. Level-specific starting gold goes in `levels.json` if needed. Record the settings tried in Results. | not started |
+| 7.2 | Remaining M-008 tests: hex grid (`NearestHexSlot`, slot count for a known width and length, neighbour links are symmetric) and `ObjectPool` / `PoolList` (reuse, growth, no active object handed out twice). | not started |
+| 7.3 | Headless run of the built player for 30 s on the menu and on each level; no errors in the player log. | not started |
+| 7.4 | Full smoke test and a final Windows build. Merge `phased-game-depth` into master (fast-forward if possible) and push; the push may take minutes when art is involved, so let it run. | not started |
+| 7.5 | Master plan: move M-009, M-008, M-013, M-014, M-015 and M-016 to `history/2026-12.md` (or the current month), delete this plan file, update Start here. Final report to the user with what to play-test: both levels, upgrade and sell prices, the Fire tower, difficulty of each level. | not started |
+
+## Decisions and pivots
+- 2026-12-12: Order is data first, then upgrade/sell, then new content, then balance, then levels. Reason: upgrades need the data file, and balance is wasted effort before the towers and enemies it depends on exist. Tier grouping: phases 1-5 on Sonnet, phase 6 on Opus, phase 7 stays on Opus. One model switch. (Claude)
+- 2026-12-12: Sell refund is 70% of everything spent on the tower; three levels per tower. Both are numbers in `towers.json` and cheap to change after a play-test. (Claude)
+- 2026-12-12: Fire tower is a short-range area tower without projectiles. The 2018 prefab has effects but no behaviour, so this is a new design, not a restoration. (Claude)
+- 2026-12-12: New maps are generated into ordinary scene files by an editor script from a text layout, instead of being built at runtime. Reason: every existing system (waves per scene name, tests, the bot, build settings) keeps working unchanged, and the result can be inspected in the editor if the user ever wants to. `Level_01` stays hand-built. (Claude)
+- 2026-12-12: OPEN, needs the user before step 2.7: remove the left tower panel? Default if no answer: remove it and keep only a small castle HP bar, because the radial menu will do building, upgrading and selling, and the panel hides about a third of the map.
+- 2026-12-12: Out of scope for this plan: sound and music, new art, more than two levels, platforms other than Windows, tower targeting modes (first / strongest), and the unused buff system (candidates for the next plan: a slowing tower would use it).
+
+## Results
+(Filled in at the end of each phase.)
