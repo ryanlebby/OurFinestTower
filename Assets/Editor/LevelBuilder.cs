@@ -124,6 +124,10 @@ public static class LevelBuilder
         spawner.transform.position = LevelLayout.WorldPosition(pathCells[0]);
         var end = pathCells[pathCells.Count - 1];
         castle.transform.position = LevelLayout.WorldPosition(end) + Vector3.up * CastleY;
+        FaceTheRoad(castle, LevelLayout.WorldPosition(pathCells[pathCells.Count - 2]) - LevelLayout.WorldPosition(end));
+
+        if (!CastleHasRoom(castle, layout))
+            return false;
 
         var waypoints = new List<Transform>();
         foreach (var cell in waypointCells)
@@ -156,6 +160,77 @@ public static class LevelBuilder
         Debug.Log(string.Format("[LevelBuilder] {0} ({1}): {2} tiles + {3} stacked under {4} hills, {5} bases, {6} waypoints ({7} old objects cleared) -> {8}",
             layout.name, biome, tiles.Count, stacked, hills.Count, layout.bases.Count, waypoints.Count, removed, scenePath));
         return true;
+    }
+
+    /// <summary>
+    /// Turns the castle so its gate faces the way the units come from. In the hand-built Level_01
+    /// the castle stands at 90 degrees with the road arriving from the north, which puts the gate
+    /// along the model's own -X; everything else here follows from that one measurement.
+    /// </summary>
+    static void FaceTheRoad(GameObject castle, Vector3 towardsTheRoad)
+    {
+        towardsTheRoad.y = 0f;
+        if (towardsTheRoad.sqrMagnitude < 0.001f)
+            return;
+
+        float yaw = Mathf.Atan2(towardsTheRoad.z, -towardsTheRoad.x) * Mathf.Rad2Deg;
+        castle.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+    }
+
+    /// <summary>
+    /// The castle is a building, not a tile: it covers its neighbours as well as its own hex.
+    /// Anything the layout puts under it would be half swallowed, so measure the model and say
+    /// which cells are not free, rather than leave it to be noticed in a screenshot.
+    /// </summary>
+    static bool CastleHasRoom(GameObject castle, LevelLayout layout)
+    {
+        // Measured in the castle's own space, not the world's: a world-aligned box around a castle
+        // turned to face a diagonal road is half as big again as the building, and would start
+        // refusing cells for no reason other than which way the gate points.
+        var footprint = new Bounds();
+        bool first = true;
+        foreach (var filter in castle.GetComponentsInChildren<MeshFilter>())
+        {
+            if (filter.sharedMesh == null)
+                continue;
+
+            var box = filter.sharedMesh.bounds;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                var at = box.center + Vector3.Scale(box.extents, new Vector3(
+                    (corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
+                var inCastle = castle.transform.InverseTransformPoint(filter.transform.TransformPoint(at));
+
+                if (first) { footprint = new Bounds(inCastle, Vector3.zero); first = false; }
+                else footprint.Encapsulate(inCastle);
+            }
+        }
+
+        // 0.3 is measured against the hand-built Level_01, which keeps the castle's six neighbours
+        // clear but puts a forest two columns out, 4.5 away. That is the line this draws too.
+        const float Clearance = 0.3f;
+        var clashes = new List<string>();
+
+        foreach (var what in new[] { "bases", "forest" })
+        {
+            var cells = LevelLayout.ParseCells(what == "bases" ? layout.bases : layout.forest, null, what);
+            foreach (var cell in cells)
+            {
+                var at = castle.transform.InverseTransformPoint(LevelLayout.WorldPosition(cell));
+                if (Mathf.Abs(at.x - footprint.center.x) < footprint.extents.x + Clearance &&
+                    Mathf.Abs(at.z - footprint.center.z) < footprint.extents.z + Clearance)
+                    clashes.Add(what + " " + cell.x + "," + cell.y);
+            }
+        }
+
+        var scale = castle.transform.lossyScale;
+        Debug.Log(string.Format("[LevelBuilder] the castle covers {0:0.0} across by {1:0.0} deep",
+            footprint.size.x * scale.x, footprint.size.z * scale.z));
+
+        foreach (var clash in clashes)
+            Debug.LogError("[LevelBuilder] " + layout.name + ": " + clash + " stands inside the castle");
+
+        return clashes.Count == 0;
     }
 
     /// <summary>Removes the template's map: tiles, decorations, tower bases, roads and waypoints.</summary>

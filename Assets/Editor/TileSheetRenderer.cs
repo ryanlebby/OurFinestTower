@@ -313,10 +313,17 @@ public static class TileSheetRenderer
 
             // And again close in on the southern massif, at about the zoom the game is played at:
             // framing a whole map leaves a step of height only a dozen pixels tall.
+            float wide = camera.orthographicSize;
             var massif = new Vector3(7f * ColumnStep, 0f, -7f * RowStep);
-            camera.orthographicSize *= 0.45f;
+            camera.orthographicSize = wide * 0.45f;
             camera.transform.position = massif - camera.transform.rotation * Vector3.forward * 60f;
             Shoot(camera, Out + "level-" + biome + "-close.png", 1280, 720);
+
+            // And the castle, which has to stand clear of everything and face the road.
+            var keep = new Vector3(12f * ColumnStep, 0f, 2f * RowStep);
+            camera.orthographicSize = wide * 0.3f;
+            camera.transform.position = keep - camera.transform.rotation * Vector3.forward * 60f;
+            Shoot(camera, Out + "level-" + biome + "-castle.png", 1280, 720);
         }
 
         Debug.Log("[TileSheet] previewed " + biomes.Length + " biomes on the sample level");

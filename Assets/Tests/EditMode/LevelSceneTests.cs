@@ -155,7 +155,59 @@ namespace OurFinestTower.Tests
             Assert.AreEqual(layout.bases.Count, bases.Length, name + ": wrong number of tower bases");
         }
 
-        [Test]
+        /// <summary>
+    /// The castle's gate faces the road the units arrive on, and nothing the layout places stands
+    /// inside the building. Both were wrong in the first generated levels and only showed up in a
+    /// screenshot: a tower base half swallowed by a wall, and a castle presenting its back.
+    /// </summary>
+    [Test]
+    [TestCaseSource(nameof(Layouts))]
+    public void TheCastleFacesTheRoadAndStandsClear(string name)
+    {
+        var layout = LevelLayout.FromJson(File.ReadAllText(LayoutFolder + name + ".json"));
+        var pathCells = LevelLayout.ParseCells(layout.path, null, "path");
+
+        EditorSceneManager.OpenScene(SceneFolder + name + ".unity", OpenSceneMode.Single);
+        var castle = Object.FindFirstObjectByType<PlayerBase>();
+        Assert.IsNotNull(castle, name + ": no castle");
+
+        var end = LevelLayout.WorldPosition(pathCells[pathCells.Count - 1]);
+        var approach = (LevelLayout.WorldPosition(pathCells[pathCells.Count - 2]) - end).normalized;
+
+        // The gate is the model's own -X; Level_01 is the measurement that says so.
+        var gate = castle.transform.rotation * Vector3.left;
+        Assert.AreEqual(1f, Vector3.Dot(new Vector3(gate.x, 0f, gate.z).normalized, approach), 0.02f,
+            name + ": the castle's gate does not face the road");
+
+        var footprint = new Bounds();
+        bool first = true;
+        foreach (var filter in castle.GetComponentsInChildren<MeshFilter>())
+        {
+            if (filter.sharedMesh == null)
+                continue;
+
+            var box = filter.sharedMesh.bounds;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                var at = box.center + Vector3.Scale(box.extents, new Vector3(
+                    (corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
+                var inCastle = castle.transform.InverseTransformPoint(filter.transform.TransformPoint(at));
+                if (first) { footprint = new Bounds(inCastle, Vector3.zero); first = false; }
+                else footprint.Encapsulate(inCastle);
+            }
+        }
+
+        foreach (var cell in LevelLayout.ParseCells(layout.bases, null, "bases")
+                     .Concat(LevelLayout.ParseCells(layout.forest, null, "forest")))
+        {
+            var at = castle.transform.InverseTransformPoint(LevelLayout.WorldPosition(cell));
+            bool inside = Mathf.Abs(at.x - footprint.center.x) < footprint.extents.x + 0.3f &&
+                          Mathf.Abs(at.z - footprint.center.z) < footprint.extents.z + 0.3f;
+            Assert.IsFalse(inside, name + ": " + cell + " stands inside the castle");
+        }
+    }
+
+    [Test]
     [TestCaseSource(nameof(Layouts))]
     public void HillsStandAtTheHeightTheLayoutAsksFor(string name)
     {

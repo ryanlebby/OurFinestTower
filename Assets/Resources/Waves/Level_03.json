@@ -159,42 +159,42 @@
             "groups": [
                 {
                     "unit": "HumanoidBlack",
-                    "count": 15,
+                    "count": 13,
                     "interval": 1.1
                 },
                 {
                     "unit": "HumanoidGold",
-                    "count": 8,
+                    "count": 7,
                     "interval": 2.8,
                     "delay": 2
                 },
                 {
                     "unit": "HumanoidBlue",
-                    "count": 20,
+                    "count": 17,
                     "interval": 0.45,
                     "delay": 1
                 },
                 {
                     "unit": "HumanoidYellow",
-                    "count": 22,
+                    "count": 19,
                     "interval": 0.3,
                     "delay": 1
                 },
                 {
                     "unit": "HumanoidRed",
-                    "count": 16,
+                    "count": 14,
                     "interval": 0.45,
                     "delay": 3
                 },
                 {
                     "unit": "Sphere",
-                    "count": 10,
+                    "count": 8,
                     "interval": 0.35,
                     "delay": 4
                 },
                 {
                     "unit": "Sphere",
-                    "count": 10,
+                    "count": 8,
                     "interval": 0.35,
                     "delay": 20
                 }

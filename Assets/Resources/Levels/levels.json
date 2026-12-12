@@ -21,7 +21,7 @@
             "title": "The Dry Crossing",
             "blurb": "Sand, cacti and one oasis. The road doubles back twice.",
             "startingGold": 150,
-            "enemyHealthScale": 2.0
+            "enemyHealthScale": 1.8
         }
     ]
 }
