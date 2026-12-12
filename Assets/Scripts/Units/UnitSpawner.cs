@@ -154,8 +154,8 @@ public class UnitSpawner : MonoBehaviour {
 
         if (unitGO != null)
         {
-            unitGO.GetComponent<Unit>().Reset();
-            unitGO.GetComponent<Pathing>().Reset();
+            unitGO.GetComponent<Unit>().ResetForReuse();
+            unitGO.GetComponent<Pathing>().ResetForReuse();
             unitGO.transform.LookAt(Path.At(0));
             unitGO.SetActive(true);
         }

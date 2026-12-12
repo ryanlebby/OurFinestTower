@@ -108,7 +108,7 @@ public class Tower : MonoBehaviour {
             go.transform.parent = transform;
             projectile = go.GetComponent<Projectile>();            
             go.SetActive(true);
-            projectile.Reset();
+            projectile.ResetForReuse();
         }
 
         // If there are none available, create a new instance.

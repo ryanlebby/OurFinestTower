@@ -97,9 +97,9 @@ public class DarkMatter : Projectile
         }       
     }
 
-    public override void Reset()
+    public override void ResetForReuse()
     {
-        base.Reset();
+        base.ResetForReuse();
         IsDetonating = false;
         transform.localScale = initialSize;
         Spawn();

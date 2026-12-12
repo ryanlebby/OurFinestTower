@@ -87,9 +87,9 @@ public class Arrow : Projectile
         }
     }
 
-    new void Reset()
+    public override void ResetForReuse()
     {
-        base.Reset();
+        base.ResetForReuse();
         SelfDestructMode = false;
         transform.localScale = originalScale;
     }

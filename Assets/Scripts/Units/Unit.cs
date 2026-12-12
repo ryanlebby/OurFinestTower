@@ -28,8 +28,13 @@ public class Unit : MonoBehaviour {
         transform.position += new Vector3(0, 1, 0) * YOffset;
     }
 
-    public void Reset()
+    // Not "Reset": Unity calls a method with that name when the component is added in the editor.
+    public void ResetForReuse()
     {
+        var buffs = GetComponent<TRAIT_Buffable>();
+        if (buffs != null)
+            buffs.ClearAll(); // a reused unit must not keep buffs from its last life
+
         Health = MaxHealth;
         HealthBar.fillAmount = 1;
     }
@@ -74,8 +79,8 @@ public class Unit : MonoBehaviour {
 
         if (active)
         {
-            Reset();
-            this.GetComponentInParent<Pathing>().Reset();
+            ResetForReuse();
+            this.GetComponentInParent<Pathing>().ResetForReuse();
         }
     }
 }

@@ -14,7 +14,7 @@ public class Pathing : MonoBehaviour {
     private Vector3 SpawnLocation;
     
 
-    // Awake: Reset() needs unit even if the unit was pooled before its Start ran.
+    // Awake: ResetForReuse() needs unit even if the unit was pooled before its Start ran.
     void Awake()
     {
         unit = GetComponent<Unit>();
@@ -79,7 +79,8 @@ public class Pathing : MonoBehaviour {
         }
     }
 
-    public void Reset()
+    // Not "Reset": Unity calls a method with that name when the component is added in the editor.
+    public void ResetForReuse()
     {
         curIndex = 0;
         target = Vector3.zero;

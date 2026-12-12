@@ -61,7 +61,8 @@ public class Projectile : MonoBehaviour {
         IsFired = true;
     }
 
-    public virtual void Reset()
+    // Not "Reset": Unity calls a method with that name when the component is added in the editor.
+    public virtual void ResetForReuse()
     {
         IsFired = false;
         TargetedUnit = null;
