@@ -103,7 +103,7 @@ namespace OurFinestTower.Tests
                     name + ": the biome's scatter is missing at " + cell);
 
             foreach (var cell in LevelLayout.ParseCells(layout.bases, null, "bases"))
-                Assert.Contains("Prefab_TowerBase1", placed[cell], name + ": no tower base at " + cell);
+                Assert.Contains("Prefab_TowerBase_Gen", placed[cell], name + ": no tower base at " + cell);
 
             int tiles = placed.Values.SelectMany(x => x).Count(n => n.StartsWith("Prefab_MapTile"));
             Assert.AreEqual(expected.Count + stacked, tiles, name + ": the scene has tiles the layout does not describe");

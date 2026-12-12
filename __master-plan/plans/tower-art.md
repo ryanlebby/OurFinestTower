@@ -1,8 +1,8 @@
 ﻿# A great keep, and towers in the generated style
 
 ## Start here
-- Status: phase 5 of 6 in progress
-- Next action: Swap the generated towers into the template's GameManager, rebuild the levels and run the bot.
+- Status: phase 6 of 6 in progress
+- Next action: Send the user the pictures, then merge `phased-tower-art` to `master` and log the plan to history.
 - Recommended model for the next phase: Sonnet-tier work, run on Opus, since it follows straight on
 - Branch: `phased-tower-art`
 
@@ -22,8 +22,8 @@ nose-first, the orb spins. Done means the three towers and both projectiles are 
 animated, wired into every level, with the smoke test green.
 
 ## Progress
-- Phases done: 4 of 6
-- Steps done: 20 of 29
+- Phases done: 5 of 6
+- Steps done: 26 of 31
 
 ## Phases
 
@@ -87,14 +87,16 @@ animated, wired into every level, with the smoke test green.
 - Recommended model: Sonnet
 - Why this tier: Swapping prefab references and rerunning known commands, with the design already settled.
 - Done when: every level builds with the new towers, the smoke test is green, and the balance bot still plays the levels.
-- Status: in progress
+- Status: done
 
 | # | Step | Status |
 |---|------|--------|
-| 5.1 | Swap the three prefabs into the template's `GameManager.Prefabs_Towers` | not started |
-| 5.2 | Rebuild `Level_02` and `Level_03` | not started |
-| 5.3 | Run the smoke test | not started |
-| 5.4 | Run the balance bot on one level, to check nothing about firing changed | not started |
+| 5.1 | Swap the three prefabs into the template's `GameManager.Prefabs_Towers` | done |
+| 5.2 | Rebuild `Level_02` and `Level_03` | done |
+| 5.3 | Run the smoke test | done |
+| 5.4 | Run the balance bot on one level, to check nothing about firing changed | done |
+| 5.5 | Redesign the tower base in the generated kit, and drop the spinning icon | done |
+| 5.6 | Put the new base in every level and in the renderers, and re-run the tests | done |
 
 ### Phase 6: Pictures and the write-up
 - Recommended model: Sonnet
@@ -112,6 +114,7 @@ animated, wired into every level, with the smoke test green.
 - 2026-12-12: The user chose option 3 of three (keep the 2018 castle in level 1 / swap the hex castle in / build a bigger keep from the generator), so the great keep replaces the 2018 castle everywhere.
 - 2026-12-12: The towers keep their existing scripts and their contract with them - `Ballista.cs` plays a state called "Fire", `TowerStand` turns an object called `Rotator`, `Tower` fires from `ProjectileSpawnPoint` - so the new art is a prefab swap, not a rewrite of the gameplay code.
 - 2026-12-12: Animation is generated too (clips and a controller written by the editor script), not hand-authored in the editor, because the user does no editor work.
+- 2026-12-12: The tower base is redesigned in the same kit and the spinning icon is removed from `TowerBase`, both at the user's word; the base is hexagonal and aligned to the tile by construction rather than by a turn the builder applies.
 
 ## Results
 
@@ -204,3 +207,31 @@ across the spike's own axis. The doodads and the castle were rebuilt after it.
 
 Verified: 80 edit-mode and 22 play-mode tests pass, 0 failures. `Logs/Art/projectiles.png` shows
 both. Not verified: either one in flight.
+
+### Phase 5: Wire in and verify
+The three generated towers are what `GameManager.Prefabs_Towers` offers now, in all three levels,
+and the levels were rebuilt around them.
+
+The user added two things to this phase while it was running: a complete redesign of the tower
+base, which "never fit in with the aesthetic", and the end of the spinning icon on it, which was
+"a terrible idea". The base is now a hexagon built from the same kit - a stepped stone pad with a
+sunken socket, six corner posts and moss in the flats - and it is turned so its flats face the same
+six ways the tile's do, so it sits square in the cell whatever cell it is on. `TowerBase.Platform`
+and the `Start()` that span it to a random heading are gone from the gameplay script; nothing else
+referenced them. `TowerMaker.SwapTheBases` replaced the twelve hand-placed bases in `Level_01` and
+is idempotent, so running it again is harmless; the level builder places the new one in generated
+levels, at the tile's own height rather than at zero.
+
+Two framing bugs in the renderers came out of this. `ClearMap` only knew about the bases, not the
+towers, so the close-up of the projectiles had a leftover ballista standing across it; and the
+tower sheet put the generated row one cell behind the 2018 row, close enough that the two piled up
+on top of each other and the pair stopped reading as a pair.
+
+Verified: 80 edit-mode and 22 play-mode tests pass, 0 failures, scene smoke test 0 errors and 0
+warnings - including `LevelSceneTests`, which now asserts the generated base by name. The balance
+bot won `Level_01` on all three seeds with 9, 6 and 8 HP left of 10, which is where it was before
+the art changed. `TowerActionShots` builds one of each tower on the road and saves ten frames while
+a wave walks past them, and asserts that something was firing or burning across the burst.
+
+Not verified: how the new base looks in the desert, ash and swamp biomes, and nothing has been
+play-tested by a human.

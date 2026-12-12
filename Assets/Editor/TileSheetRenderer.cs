@@ -87,7 +87,10 @@ public static class TileSheetRenderer
     /// <summary>Takes the map out of the template scene, keeping the light and the camera.</summary>
     static void ClearMap()
     {
-        var doomed = new[] { "Prefab_MapTile", "Prefab_Forest", "Prefab_HEX_Decorations", "Prefab_TowerBase",
+        // "Prefab_Tower" covers the bases and the generated towers; the 2018 fire tower is the one
+        // prefab that shouts its name, so it needs its own line.
+        var doomed = new[] { "Prefab_MapTile", "Prefab_Forest", "Prefab_HEX_Decorations", "Prefab_Tower",
+                             "PREFAB Tower", "Prefab_Projectile", "Prefab_DarkMatter", "Prefab_Arrow",
                              "Prefab_Road", "Prefab_Waypoint", "Prefab_Castle", "HEX_Decorations" };
 
         foreach (var transform in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).ToList())
@@ -147,7 +150,7 @@ public static class TileSheetRenderer
 
         var ground = Load(TileFolder + "Prefab_MapTile_Grass.prefab");
         var dirt = Load(TileFolder + "Prefab_MapTile_Dirt.prefab");
-        var towerBase = Load("Assets/Prefabs 2.0/Map Stuff/Decorations/TowerBase 1/Prefab_TowerBase1.prefab");
+        var towerBase = Load("Assets/Prefabs 2.0/Towers/Generated/Prefab_TowerBase_Gen.prefab");
         var forest = Load("Assets/Prefabs 2.0/Map Stuff/Decorations/Forest/Prefab_Forest.prefab");
 
         var castles = new[]
@@ -174,8 +177,8 @@ public static class TileSheetRenderer
                 }
             }
 
-            Place(towerBase, 1 + i * Apart, 1, 0f);
-            Place(towerBase, -1 + i * Apart, 1, 0f);
+            Place(towerBase, 1 + i * Apart, 1, TileTop);
+            Place(towerBase, -1 + i * Apart, 1, TileTop);
             Place(forest, 2 + i * Apart, -2, TileTop);
 
             var castle = Place(castles[i], i * Apart, 0, feet[i]);
@@ -271,7 +274,7 @@ public static class TileSheetRenderer
         ClearMap();
 
         var ground = Load(TileFolder + "Prefab_MapTile_Grass.prefab");
-        var towerBase = Load("Assets/Prefabs 2.0/Map Stuff/Decorations/TowerBase 1/Prefab_TowerBase1.prefab");
+        var towerBase = Load("Assets/Prefabs 2.0/Towers/Generated/Prefab_TowerBase_Gen.prefab");
 
         const string Gen = "Assets/Prefabs 2.0/Towers/Generated/";
         const string Old = "Assets/Prefabs 2.0/Towers/";
@@ -294,8 +297,10 @@ public static class TileSheetRenderer
                 Place(ground, column + 1, row + 1, 0f);
             }
 
-            Place(towerBase, column, 0, 0f);
-            Place(towerBase, column, 2, 0f);
+            // Two cells apart, not one: a tower is tall enough that neighbouring rows pile up on
+            // top of each other in a flat shot, and the pair stops reading as a pair.
+            Place(towerBase, column, 0, TileTop);
+            Place(towerBase, column, 4, TileTop);
 
             var fresh = LoadIfThere(pairs[i][0]);
             if (fresh != null)
@@ -303,14 +308,14 @@ public static class TileSheetRenderer
 
             var was = LoadIfThere(pairs[i][1]);
             if (was != null)
-                Place(was, column, 2, OnTheBase);
+                Place(was, column, 4, OnTheBase);
         }
 
         var camera = Camera.main;
         camera.transform.rotation = Quaternion.Euler(28f, 0f, 0f);
         camera.orthographic = true;
-        camera.orthographicSize = 4.2f;
-        camera.transform.position = new Vector3(2f * ColumnStep, 1.8f, RowStep)
+        camera.orthographicSize = 5.4f;
+        camera.transform.position = new Vector3(2f * ColumnStep, 1.8f, 2f * RowStep)
                                     - camera.transform.rotation * Vector3.forward * 60f;
 
         Directory.CreateDirectory(Out);
@@ -318,8 +323,8 @@ public static class TileSheetRenderer
 
         // And at the angle the game is played from.
         camera.transform.rotation = Quaternion.Euler(38.07f, 118.6f, 0f);
-        camera.orthographicSize = 4.6f;
-        camera.transform.position = new Vector3(2f * ColumnStep, 1.6f, RowStep)
+        camera.orthographicSize = 5.6f;
+        camera.transform.position = new Vector3(2f * ColumnStep, 1.6f, 2f * RowStep)
                                     - camera.transform.rotation * Vector3.forward * 60f;
         Shoot(camera, Out + "tower-sheet-angle.png", 1500, 850);
 
@@ -334,16 +339,16 @@ public static class TileSheetRenderer
         var arrow = LoadIfThere(Made + "Prefab_Projectile_Arrow_Gen.prefab");
         if (arrow != null)
         {
-            var shot = Place(arrow, 0, 0, 1.9f, -0.9f);
+            var shot = Place(arrow, 0, 0, 1.9f, -0.62f);
             shot.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
         }
 
         var orb = LoadIfThere(Made + "Prefab_Projectile_DarkMatter_Gen.prefab");
         if (orb != null)
-            Place(orb, 0, 0, 1.9f, 0.9f);
+            Place(orb, 0, 0, 1.9f, 0.62f);
 
         camera.transform.rotation = Quaternion.Euler(12f, 0f, 0f);
-        camera.orthographicSize = 0.65f;
+        camera.orthographicSize = 0.42f;
         camera.transform.position = new Vector3(0f, 1.9f, 0f)
                                     - camera.transform.rotation * Vector3.forward * 60f;
         Shoot(camera, Out + "projectiles.png", 1200, 500);
@@ -366,7 +371,7 @@ public static class TileSheetRenderer
         ClearMap();
 
         var ground = Load(TileFolder + "Prefab_MapTile_Grass.prefab");
-        var towerBase = Load("Assets/Prefabs 2.0/Map Stuff/Decorations/TowerBase 1/Prefab_TowerBase1.prefab");
+        var towerBase = Load("Assets/Prefabs 2.0/Towers/Generated/Prefab_TowerBase_Gen.prefab");
         var prefab = Load("Assets/Prefabs 2.0/Towers/Generated/Prefab_Tower_Ballista_Gen.prefab");
         var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(
             "Assets/Prefabs 2.0/Towers/Generated/Anim_Ballista_Fire.anim");
@@ -378,8 +383,9 @@ public static class TileSheetRenderer
             return;
         }
 
-        // Spanned, and loosed: the two moments that say whether the clip drives the parts.
-        float[] moments = { 0f, 0.06f };
+        // Spanned, loosed, and reloading: the three moments that say whether the clip drives the
+        // parts it names, and in which order.
+        float[] moments = { 0f, 0.06f, 0.30f };
 
         AnimationMode.StartAnimationMode();
         for (int i = 0; i < moments.Length; i++)
@@ -387,11 +393,13 @@ public static class TileSheetRenderer
             int column = i * 2;
             for (int row = -2; row <= 2; row += 2)
                 Place(ground, column, row, 0f);
-            Place(towerBase, column, 0, 0f);
+            Place(towerBase, column, 0, TileTop);
 
             var tower = Place(prefab, column, 0, 1.5f);
-            // Turned side on, so the string and the kick are across the frame rather than into it.
-            tower.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+            // Three quarters on, not square side on: at a right angle the bow's limbs point into
+            // the screen and the machine reads as a plank. This keeps the limbs across the frame
+            // and still leaves the string's travel a sideways move rather than one into the page.
+            tower.transform.rotation = Quaternion.Euler(0f, -60f, 0f);
 
             // The clip drives the children of the object the Animator sits on, which is the bow,
             // not the root: sampling the root would look for "String" one level too high.
@@ -404,8 +412,8 @@ public static class TileSheetRenderer
         var camera = Camera.main;
         camera.transform.rotation = Quaternion.Euler(10f, 0f, 0f);
         camera.orthographic = true;
-        camera.orthographicSize = 1.75f;
-        camera.transform.position = new Vector3(1f * ColumnStep, 2.65f, 0f)
+        camera.orthographicSize = 2.9f;
+        camera.transform.position = new Vector3(2f * ColumnStep, 2.5f, 0f)
                                     - camera.transform.rotation * Vector3.forward * 60f;
 
         Directory.CreateDirectory(Out);
@@ -437,7 +445,7 @@ public static class TileSheetRenderer
                    ?? Load(TileFolder + "Prefab_MapTile_Dirt.prefab");
         var water = LoadIfThere(TileFolder + "Prefab_MapTile_Water_" + biome + ".prefab")
                     ?? Load(TileFolder + "Prefab_MapTile_Water.prefab");
-        var towerBase = Load("Assets/Prefabs 2.0/Map Stuff/Decorations/TowerBase 1/Prefab_TowerBase1.prefab");
+        var towerBase = Load("Assets/Prefabs 2.0/Towers/Generated/Prefab_TowerBase_Gen.prefab");
 
         var scatter = ScatterFor(biome)
             .Select(name => Load(DoodadFolder + "Prefab_Doodad_" + name + ".prefab"))
@@ -480,7 +488,7 @@ public static class TileSheetRenderer
             Place(scatter[i % scatter.Length], Column(trees[i]), Row(trees[i]), TileTop + height);
         }
         foreach (var cell in bases)
-            Place(towerBase, Column(cell), Row(cell), 0f);
+            Place(towerBase, Column(cell), Row(cell), TileTop);
     }
 
     static int Column(string cell) { return int.Parse(cell.Split(',')[0]); }

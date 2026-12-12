@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
@@ -60,6 +61,8 @@ public static class TowerMaker
         BuildArrow();
         BuildOrb();
 
+        BuildTowerBase();
+
         BuildBallista();
         BuildMystic();
         BuildFire();
@@ -69,6 +72,171 @@ public static class TowerMaker
 
         if (Application.isBatchMode)
             EditorApplication.Exit(0);
+    }
+
+    /// <summary>
+    /// Puts the generated towers into the hand-built Level_01, which is both a level and the
+    /// template every generated level is built from, so this is the only place the list has to
+    /// change. Towers are looked up by the name on their Tower component, not by prefab name, so
+    /// the swap is per tower: anything the generators have not replaced is left alone.
+    /// Run with -executeMethod TowerMaker.SwapIntoLevelOne.
+    /// </summary>
+    public static void SwapIntoLevelOne()
+    {
+        const string Scene = "Assets/Scenes/Level_01.unity";
+        var scene = EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
+
+        var game = Object.FindFirstObjectByType<GameManager>();
+        if (game == null || game.Prefabs_Towers == null)
+        {
+            Debug.LogError("[TowerMaker] Level_01 has no GameManager with a tower list");
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+            return;
+        }
+
+        var made = new Dictionary<string, GameObject>();
+        foreach (var name in new[] { "Ballista", "Mystic", "Fire" })
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                Folder + "Prefab_Tower_" + name + "_Gen.prefab");
+            if (prefab != null)
+                made[prefab.GetComponentInChildren<Tower>(true).name] = prefab;
+        }
+
+        int swapped = 0;
+        for (int i = 0; i < game.Prefabs_Towers.Count; i++)
+        {
+            var standing = game.Prefabs_Towers[i];
+            var tower = standing == null ? null : standing.GetComponentInChildren<Tower>(true);
+            GameObject fresh;
+
+            if (tower == null || !made.TryGetValue(tower.name, out fresh) || fresh == standing)
+                continue;
+
+            game.Prefabs_Towers[i] = fresh;
+            swapped++;
+            Debug.Log("[TowerMaker] " + tower.name + ": " + standing.name + " -> " + fresh.name);
+        }
+
+        EditorUtility.SetDirty(game);
+        int rebuilt = SwapTheBases();
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+
+        Debug.Log("[TowerMaker] Level_01 now offers " + swapped + " generated towers of "
+                  + game.Prefabs_Towers.Count + ", on " + rebuilt + " rebuilt bases");
+
+        if (Application.isBatchMode)
+            EditorApplication.Exit(0);
+    }
+
+    /// <summary>
+    /// The ground a tower is built on. The 2018 base is a round stone pad with a tower silhouette
+    /// stamped on it, turned to a random angle by <see cref="TowerBase"/> on the first frame - and
+    /// it is the one thing in the scene that is neither a hexagon nor aligned to anything.
+    ///
+    /// This one is the tile's own hexagon, a little smaller, so it reads as ground that has been
+    /// prepared rather than as a token dropped on the map. No icon: an empty cut-stone floor with
+    /// six corner posts is already the only flat stone on a field of grass.
+    ///
+    /// The geometry starts at the prefab's own origin, where the 2018 one floats a tile's height
+    /// above it, so the level builder places this one on the tile top like everything else.
+    /// </summary>
+    static void BuildTowerBase()
+    {
+        var root = new GameObject("Prefab_TowerBase_Gen");
+        root.layer = LayerMask.NameToLayer("TowerBase");    // what the radial menu raycasts against
+        root.AddComponent<SnapToHexGrid>();
+
+        var pad = new LowPoly.Shape(Swatches);
+
+        // Three courses: a dark footing cut into the ground, the body, and a pale capping.
+        // No turn: with vertices at 0, 60, 120 degrees the hexagon's flats face the same six ways
+        // the tile's do, so the base sits square inside the cell whichever one it is placed on.
+        pad.Column(Vector3.zero, 1.16f, 1.16f, 0.10f, 6, StoneDark);
+        pad.Column(Vector3.up * 0.10f, 1.10f, 1.06f, 0.30f, 6, Stone);
+        pad.Column(Vector3.up * 0.40f, 1.12f, 1.12f, 0.08f, 6, StoneLight);
+        pad.Disc(Vector3.up * 0.48f, 1.12f, 6, StoneLight);
+
+        // A shallow socket in the middle, so the eye is told where the tower goes.
+        pad.Column(Vector3.up * 0.44f, 0.74f, 0.74f, 0.04f, 6, StoneDark);
+        pad.Disc(Vector3.up * 0.48f, 0.70f, 6, Stone);
+
+        // Six posts on the corners. They are what stop it reading as a coin.
+        for (int i = 0; i < 6; i++)
+        {
+            float angle = (i * 60f) * Mathf.Deg2Rad;
+            var at = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 0.98f;
+            pad.Column(at + Vector3.up * 0.48f, 0.13f, 0.11f, 0.16f, 5, Stone);
+            pad.Disc(at + Vector3.up * 0.64f, 0.11f, 5, StoneLight);
+        }
+
+        // And moss where the stone meets the grass, which is the join that otherwise looks pasted.
+        for (int i = 0; i < 6; i++)
+        {
+            float angle = (i * 60f + 30f) * Mathf.Deg2Rad;
+            var at = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 0.92f;
+            pad.Spike(at + Vector3.up * 0.48f, at + Vector3.up * 0.54f, 0.17f, 5, Moss);
+        }
+
+        Part("Platform", Save("Base_Pad", pad), root.transform, Vector3.zero);
+
+        var spawn = new GameObject("TowerSpawnPoint");
+        spawn.transform.SetParent(root.transform, false);
+        spawn.transform.localPosition = Vector3.up * 0.50f;
+
+        // Not a trigger: this is the box the build menu's raycast has to hit.
+        var box = root.AddComponent<BoxCollider>();
+        box.center = new Vector3(0f, 0.26f, 0f);
+        box.size = new Vector3(2.0f, 0.56f, 2.0f);
+
+        var towerBase = root.AddComponent<TowerBase>();
+        towerBase.SpawnPointTransform = spawn.transform;
+
+        Finish(root, "Prefab_TowerBase_Gen");
+    }
+
+    /// <summary>
+    /// Replaces the hand-built level's tower bases with the generated one. Each keeps its cell,
+    /// but rises a tile: the 2018 base's geometry floats a tile's height above its own origin and
+    /// this one starts at it, so the stone ends up exactly where it was.
+    /// </summary>
+    static int SwapTheBases()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Prefab_TowerBase_Gen.prefab");
+        if (prefab == null)
+        {
+            Debug.LogError("[TowerMaker] no generated tower base to swap in");
+            return 0;
+        }
+
+        var grid = Object.FindFirstObjectByType<HexGrid>();
+        var standing = Object.FindObjectsByType<TowerBase>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        int rebuilt = 0;
+
+        foreach (var was in standing)
+        {
+            if (PrefabUtility.GetCorrespondingObjectFromSource(was.gameObject) == prefab)
+                continue;       // already swapped: this runs again every time the towers are rebuilt
+
+            var fresh = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            fresh.transform.SetParent(was.transform.parent, true);
+            fresh.transform.position = was.transform.position + Vector3.up;
+            fresh.transform.rotation = Quaternion.identity;
+
+            foreach (var snap in fresh.GetComponentsInChildren<SnapToHexGrid>(true))
+            {
+                var serialized = new SerializedObject(snap);
+                serialized.FindProperty("grid").objectReferenceValue = grid;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            Object.DestroyImmediate(was.gameObject);
+            rebuilt++;
+        }
+
+        return rebuilt;
     }
 
     // ---------------------------------------------------------------- Ballista
