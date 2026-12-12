@@ -261,6 +261,74 @@ public static class TileSheetRenderer
             EditorApplication.Exit(0);
     }
 
+    /// <summary>
+    /// The three towers, generated ones in front and the 2018 ones behind, each on a base on a
+    /// tile. Run with -executeMethod TileSheetRenderer.RenderTowers.
+    /// </summary>
+    public static void RenderTowers()
+    {
+        EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
+        ClearMap();
+
+        var ground = Load(TileFolder + "Prefab_MapTile_Grass.prefab");
+        var towerBase = Load("Assets/Prefabs 2.0/Map Stuff/Decorations/TowerBase 1/Prefab_TowerBase1.prefab");
+
+        const string Gen = "Assets/Prefabs 2.0/Towers/Generated/";
+        const string Old = "Assets/Prefabs 2.0/Towers/";
+        var pairs = new[]
+        {
+            new[] { Gen + "Prefab_Tower_Ballista_Gen.prefab", Old + "Ballista Tower/Prefab_Tower_Ballista.prefab" },
+            new[] { Gen + "Prefab_Tower_Mystic_Gen.prefab", Old + "Mystic Tower/Prefab_Tower_Mystic.prefab" },
+            new[] { Gen + "Prefab_Tower_Fire_Gen.prefab", Old + "Fire Tower/PREFAB Tower_Fire.prefab" },
+        };
+
+        // The base's spawn point is 1.5 above the base, which is where a tower's own foot goes.
+        const float OnTheBase = 1.5f;
+
+        for (int i = 0; i < pairs.Length; i++)
+        {
+            int column = i * 2;
+            for (int row = -2; row <= 4; row += 2)
+            {
+                Place(ground, column, row, 0f);
+                Place(ground, column + 1, row + 1, 0f);
+            }
+
+            Place(towerBase, column, 0, 0f);
+            Place(towerBase, column, 2, 0f);
+
+            var fresh = LoadIfThere(pairs[i][0]);
+            if (fresh != null)
+                Place(fresh, column, 0, OnTheBase);
+
+            var was = LoadIfThere(pairs[i][1]);
+            if (was != null)
+                Place(was, column, 2, OnTheBase);
+        }
+
+        var camera = Camera.main;
+        camera.transform.rotation = Quaternion.Euler(28f, 0f, 0f);
+        camera.orthographic = true;
+        camera.orthographicSize = 4.2f;
+        camera.transform.position = new Vector3(2f * ColumnStep, 1.8f, RowStep)
+                                    - camera.transform.rotation * Vector3.forward * 60f;
+
+        Directory.CreateDirectory(Out);
+        Shoot(camera, Out + "tower-sheet.png", 1500, 850);
+
+        // And at the angle the game is played from.
+        camera.transform.rotation = Quaternion.Euler(38.07f, 118.6f, 0f);
+        camera.orthographicSize = 4.6f;
+        camera.transform.position = new Vector3(2f * ColumnStep, 1.6f, RowStep)
+                                    - camera.transform.rotation * Vector3.forward * 60f;
+        Shoot(camera, Out + "tower-sheet-angle.png", 1500, 850);
+
+        Debug.Log("[TileSheet] rendered the towers");
+
+        if (Application.isBatchMode)
+            EditorApplication.Exit(0);
+    }
+
     /// <summary>What stands on the ground in each biome, and what its water looks like.</summary>
     static string[] ScatterFor(string biome)
     {

@@ -211,10 +211,10 @@ public static class LowPoly
             for (int i = 0; i < 4; i++)
             {
                 int j = (i + 1) % 4;
-                Quad(near[i], far[i], far[j], near[j], swatch);
+                Quad(near[j], far[j], far[i], near[i], swatch);
             }
 
-            Quad(far[0], far[1], far[2], far[3], swatch);
+            Quad(far[3], far[2], far[1], far[0], swatch);
         }
 
         /// <summary>A thin tapering blade: reeds, grass, feathers.</summary>

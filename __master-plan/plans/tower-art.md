@@ -1,8 +1,8 @@
 ﻿# A great keep, and towers in the generated style
 
 ## Start here
-- Status: phase 2 of 6 in progress
-- Next action: Build the three towers from the `LowPoly` kit in a new `TowerMaker`, keeping the part names their scripts rely on.
+- Status: phase 3 of 6 in progress
+- Next action: Generate the Ballista's "Fire" clip and controller, and check each tower's motion in a play-mode screenshot.
 - Recommended model for the next phase: Opus
 - Branch: `phased-tower-art`
 
@@ -22,8 +22,8 @@ nose-first, the orb spins. Done means the three towers and both projectiles are 
 animated, wired into every level, with the smoke test green.
 
 ## Progress
-- Phases done: 1 of 6
-- Steps done: 5 of 29
+- Phases done: 2 of 6
+- Steps done: 12 of 29
 
 ## Phases
 
@@ -45,23 +45,23 @@ animated, wired into every level, with the smoke test green.
 - Recommended model: Opus
 - Why this tier: Deciding what the three towers look like, and what has to be a separate moving part, is the design work the rest of the phases depend on.
 - Done when: `tools/make-towers.sh` writes three prefabs whose moving parts are separate child objects, and a sheet render shows all three beside the tiles.
-- Status: in progress
+- Status: done
 
 | # | Step | Status |
 |---|------|--------|
-| 2.1 | Read what each tower's script needs by name: `ProjectileSpawnPoint`, the stand's `Rotator`, the Fire tower's particle systems | not started |
-| 2.2 | `TowerMaker`: a stone stand shared by all three, built on `LowPoly` | not started |
-| 2.3 | Ballista: stand, a turret that turns, a bow that draws, a string | not started |
-| 2.4 | Mystic: platform, a ring of crystals that turn, a focal point | not started |
-| 2.5 | Fire: a brazier with a bowl, keeping the 2018 particle systems as children | not started |
-| 2.6 | Palette mixed cool against the level's warm light, as the castle's is | not started |
-| 2.7 | Render a tower sheet and iterate on the shapes | not started |
+| 2.1 | Read what each tower's script needs by name: `ProjectileSpawnPoint`, the stand's `Rotator`, the Fire tower's particle systems | done |
+| 2.2 | `TowerMaker`: a stone stand shared by all three, built on `LowPoly` | done |
+| 2.3 | Ballista: stand, a turret that turns, a bow that draws, a string | done |
+| 2.4 | Mystic: platform, a ring of crystals that turn, a focal point | done |
+| 2.5 | Fire: a brazier with a bowl, keeping the 2018 particle systems as children | skipped: the flames are generated instead, see Results |
+| 2.6 | Palette mixed cool against the level's warm light, as the castle's is | done |
+| 2.7 | Render a tower sheet and iterate on the shapes | done |
 
 ### Phase 3: Animation
 - Recommended model: Opus
 - Why this tier: Generating an AnimatorController and clips from an editor script, against a script that checks state by name, is the part most likely to go wrong in a way tests do not catch.
 - Done when: the Ballista's `anim.Play("Fire")` plays a generated clip, the Mystic's crystals turn and the Fire tower's brazier flickers, all visible in a play-mode screenshot.
-- Status: not started
+- Status: in progress
 
 | # | Step | Status |
 |---|------|--------|
@@ -133,3 +133,27 @@ component, the way the game does at runtime. Both generated levels rebuilt.
 Verified: 66 edit-mode tests and 22 play-mode tests pass, bot skipped, 0 failures; scene smoke test
 0 errors and 0 warnings. Not verified: how it looks in motion, and whether the keep reads well in
 the desert and ash biomes (only grass has been rendered).
+
+### Phase 2: The tower kit
+`TowerMaker` builds all three from `LowPoly`, each moving piece its own child object: the Ballista
+is a timber crossbow on a splayed stand with a turntable, a bow and a string; the Mystic is a stone
+dais with a turning ring, a crystal orb and four shards that orbit it; the Fire tower is a brazier
+of coals.
+
+Two things changed from the plan after looking at renders. The towers were built half again as
+large - beside the 2018 ones they looked apologetic - and the crystals were mixed bluer, because
+the first mix rendered magenta once the level's warm light had been through it.
+
+Step 2.5 was dropped on purpose. Carrying the 2018 particle rig onto the new brazier worked, but
+those particles are the one part of the old art that does not belong with the rest, and the user
+asked for the towers redone in the generated style. The flames are now three generated cones with
+a `FlameFlicker` script that breathes, leans and spins them, and puts them out when nothing is in
+range - which is also the Fire tower's animation, so phase 3 has one less thing to do.
+
+A real bug fell out of this: `LowPoly.Beam` wound its sides inside out, so every beam in the
+project was culled and what showed was the black outline shell behind it. That is why the first
+tower render came back with pure black legs. Fixed in the kit, which also quietly repaints the
+doodads that use beams - the burnt trunks, the stumps and the reeds, all rebuilt.
+
+Verified: by eye, in `Logs/Art/tower-sheet.png` and `tower-sheet-angle.png`, against the 2018
+towers on the next cell. Not verified: anything in motion, and the towers are not in a level yet.
