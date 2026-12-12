@@ -1,8 +1,8 @@
 # Game depth: tower upgrades, a third tower, level select and a second map
 
 ## Start here
-- Status: phases 1 and 2 of 7 done (2026-12-12). Phase 3 not started.
-- Next action: Start Phase 3, step 3.1 (Fire tower and a fast enemy).
+- Status: phases 1 to 3 of 7 done (2026-12-12). Phase 4 not started.
+- Next action: Start Phase 4, step 4.1 (seeded bot runs, then retune level 1; the Spheres made it harder).
 - Recommended model for the next phase: Sonnet (phase 1 ran on Opus 5 at the user's go-ahead)
 - Branch: `phased-game-depth` (branched from master at 8393715)
 
@@ -10,8 +10,8 @@
 Turn the one-level prototype into a small game with choices in it. Done means: towers can be upgraded and sold from the radial menu; a third tower (Fire) and one new enemy are in play; there is a main menu with level select, a pause menu and a second map; both levels are tuned with the bot so that a win takes some thought; tower numbers live in a data file; and the Windows build contains all of it. The user's only jobs stay the same: "play and give feedback".
 
 ## Progress
-- Phases done: 2 of 7
-- Steps done: 16 of 48
+- Phases done: 3 of 7
+- Steps done: 23 of 48
 
 ## How the work is checked (applies to every phase)
 - Close the Unity editor first. `bash tools/smoke-test.sh` must exit 0 at the end of every phase (16 tests today; each phase adds its own).
@@ -59,17 +59,17 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - Recommended model: Sonnet
 - Why this tier: new behaviour, but small and specified; the prefab change is one scripted step.
 - Done when: the Fire tower can be built, upgraded and sold like the others and damages every enemy inside its short range; the Sphere enemy appears in waves; both have tests; the two decorative Fire towers in the scene are gone or explained.
-- Status: not started
+- Status: done (see Results)
 
 | # | Step | Status |
 |---|------|--------|
-| 3.1 | Design as built: Fire is a short-range area tower with no projectile. Every `attackSpeed` seconds it damages all active units within `range` by `power`, and its existing particle effects play only while something is in range. It is the answer to dense groups; Ballista stays the single-target tower and Mystic the long-range splash tower. | not started |
-| 3.2 | Add `Assets/Scripts/Towers/FireTower.cs : Tower` (overrides the projectile loading; uses `RefreshUnitsInRange`). The prefab [PREFAB Tower_Fire.prefab](../../Assets/Prefabs%202.0/Towers/Fire%20Tower/PREFAB%20Tower_Fire.prefab) already carries a plain `Tower` component with all numbers at 0 and a `SnapToHexGrid`; swap its script reference to `FireTower` with an editor method (`ProjectMaintenance.ConvertFireTower`, run once in batch mode), add the range SphereCollider if it is missing, and add the prefab to `GameManager.Prefabs_Towers` in the scene the same way. | not started |
-| 3.3 | Add Fire to `towers.json` (first guess: cost 90, power 6, attackSpeed 0.5, range 7, three levels) and render its icon with `tools/render-icons.sh`. | not started |
-| 3.4 | The scene holds two decorative Fire tower instances (`PREFAB Tower_Fire (1)` and `(2)`). Check where they are; remove them if they sit on the map, since they would now attack. | not started |
-| 3.5 | New enemy: [Unit_Sphere.prefab](../../Assets/Prefabs%202.0/Units/Geometric/Unit_Sphere.prefab) (speed 8, health 45: very fast, fragile). Check that it has what the humanoids have (tag `Unit`, collider, `Pathing`, health bar, `ProjectileContactPoint`); fix by editor script if not. Add it to the spawner's `UnitPrefabs` and a kill reward (4) in `economy.json`. Cube and Cylinder stay out for now (they overlap the humanoids' roles). | not started |
-| 3.6 | Tests: `FireTowerTest` (damages every unit in range, none outside; no errors with zero units; survives the units it is hitting being killed). `WaveSetTests` accepts `Sphere`. | not started |
-| 3.7 | Smoke test, screenshot with all three towers built, build, save. | not started |
+| 3.1 | Design as built: Fire is a short-range area tower with no projectile. Every `attackSpeed` seconds it damages all active units within `range` by `power`, and its existing particle effects play only while something is in range. It is the answer to dense groups; Ballista stays the single-target tower and Mystic the long-range splash tower. | done |
+| 3.2 | Add `Assets/Scripts/Towers/FireTower.cs : Tower` (overrides the projectile loading; uses `RefreshUnitsInRange`). The prefab [PREFAB Tower_Fire.prefab](../../Assets/Prefabs%202.0/Towers/Fire%20Tower/PREFAB%20Tower_Fire.prefab) already carries a plain `Tower` component with all numbers at 0 and a `SnapToHexGrid`; swap its script reference to `FireTower` with an editor method (`ProjectMaintenance.ConvertFireTower`, run once in batch mode), add the range SphereCollider if it is missing, and add the prefab to `GameManager.Prefabs_Towers` in the scene the same way. | done |
+| 3.3 | Added Fire to `towers.json`: cost 90, power 5, attackSpeed 0.6, range 6, three levels. It has no icon of its own, so the menu shows the project's generic tower silhouette (`Tower_Unknown`); a drawn icon is worth doing when art comes up. | done |
+| 3.4 | There were three, on the cliff by the path. All removed: as working towers they would have shot for free. | done |
+| 3.5 | New enemy: [Unit_Sphere.prefab](../../Assets/Prefabs%202.0/Units/Geometric/Unit_Sphere.prefab) (speed 8, health 45: very fast, fragile). Check that it has what the humanoids have (tag `Unit`, collider, `Pathing`, health bar, `ProjectileContactPoint`); fix by editor script if not. Add it to the spawner's `UnitPrefabs` and a kill reward (4) in `economy.json`. Cube and Cylinder stay out for now (they overlap the humanoids' roles). | done |
+| 3.6 | Tests: `FireTowerTest` (damages every unit in range, none outside; no errors with zero units; survives the units it is hitting being killed). `WaveSetTests` accepts `Sphere`. | done |
+| 3.7 | Smoke test, screenshot with all three towers built, build, save. | done |
 
 ### Phase 4: Smarter bot and a harder, longer level 1
 - Recommended model: Sonnet
@@ -143,6 +143,15 @@ Turn the one-level prototype into a small game with choices in it. Done means: t
 - 2026-12-12: Out of scope for this plan: sound and music, new art, more than two levels, platforms other than Windows, tower targeting modes (first / strongest), and the unused buff system (candidates for the next plan: a slowing tower would use it).
 
 ## Results
+
+### Phase 3 (done 2026-12-12; commit: "Phase 3: Fire tower and the Sphere unit" on this branch)
+The Fire tower is a real tower now. [FireTower.cs](../../Assets/Scripts/Towers/FireTower.cs) has no projectile: every `attackSpeed` seconds it burns every unit within its short range at once, and its flames only play while something is in reach. It builds, upgrades and sells like the others. The 2018 prefab carried a plain `Tower` with every number at zero, so [Phase3Setup.cs](../../Assets/Editor/Phase3Setup.cs) swapped its script, gave it a range trigger, listed it in the scene's buildable towers, and removed the three decorative copies on the cliff, which as working towers would have shot for free.
+
+The Sphere unit (speed 8 against the humanoids' 1 to 1.5, but only 45 health) joins waves 4 and 5. Two 2018 faults had to be fixed for it: it had no projectile contact point, so every arrow aimed at one would have thrown, and `Unit.Start` assumed an Animator, which the geometric units do not have. Both would have hit any later use of these prefabs too.
+
+Verified: 41 tests pass (22 edit-mode, 19 play-mode). New `FireTowerTest`: it burns everything in range and nothing outside, lights and goes out, survives killing a crowd outright and an empty field, and the Sphere spawns, walks, pays a reward and can be shot. Screenshot `towers.png` shows all three towers built and the cliff clear. Windows build succeeded, 161 MB.
+
+Balance, measured but not fixed: with the Spheres added, the bot won one run at 3 HP and lost the other on wave 5. Before this phase it won 3 of 3 at 1 to 7 HP. The bot neither upgrades nor builds Fire towers, so a player has tools it does not; even so, level 1 is now harder than it was, and phase 4 is where that gets measured properly with seeded runs rather than guessed at.
 
 ### Phase 2 (done 2026-12-12; commit: "Phase 2: upgrade and sell towers" on this branch)
 The radial menu is now the only way towers are managed, and the 2018 side panel is gone. Clicking a free base offers the towers to build (icons, prices, greyed out when unaffordable); clicking a base that holds one offers `Lv N  <cost>g` and `Sell +<refund>g`. The upgrade button hides itself at the last level. A yellow ring on the ground shows the reach: the tower's own, or the hovered option's before you buy. Upgraded towers are drawn 12% bigger per level, and a notice says what happened.

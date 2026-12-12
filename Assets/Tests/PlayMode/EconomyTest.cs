@@ -41,7 +41,7 @@ namespace OurFinestTower.Tests
             menu.OpenFor(freeBases[0]);
             yield return null; // TowerButtonCost.Start
             var buttons = Object.FindObjectsByType<TowerButtonCost>(FindObjectsSortMode.None).ToArray();
-            Assert.That(buttons.Select(b => b.TowerName), Is.EquivalentTo(new[] { "Ballista", "Mystic" }));
+            Assert.That(buttons.Select(b => b.TowerName), Is.EquivalentTo(new[] { "Ballista", "Fire", "Mystic" }));
             Assert.AreEqual(ballista + "g", buttons.First(b => b.TowerName == "Ballista").CostLabel.text);
             menu.Close();
 

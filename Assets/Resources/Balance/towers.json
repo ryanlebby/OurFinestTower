@@ -11,6 +11,15 @@
             ]
         },
         {
+            "name": "Fire",
+            "cost": 90,
+            "levels": [
+                { "power": 5, "attackSpeed": 0.6, "range": 6, "upgradeCost": 0 },
+                { "power": 7, "attackSpeed": 0.55, "range": 6.5, "upgradeCost": 55 },
+                { "power": 10, "attackSpeed": 0.5, "range": 7, "upgradeCost": 80 }
+            ]
+        },
+        {
             "name": "Mystic",
             "cost": 70,
             "levels": [

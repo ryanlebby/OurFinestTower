@@ -24,7 +24,10 @@ public class Unit : MonoBehaviour {
 
     void Start () {
         Health = MaxHealth;
-        GetComponent<Animator>().speed = MoveSpeed / BaseAnimatorSpeed;
+        // Not every unit is animated: the geometric ones (Sphere, Cube, Cylinder) have no Animator.
+        var animator = GetComponent<Animator>();
+        if (animator != null)
+            animator.speed = MoveSpeed / BaseAnimatorSpeed;
         transform.position += new Vector3(0, 1, 0) * YOffset;
     }
 

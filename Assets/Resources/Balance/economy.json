@@ -3,6 +3,10 @@
     "waveClearBonus": 25,
     "killRewards": [
         {
+            "name": "Sphere",
+            "amount": 4
+        },
+        {
             "name": "HumanoidYellow",
             "amount": 5
         },

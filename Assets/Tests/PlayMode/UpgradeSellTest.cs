@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
@@ -195,7 +195,7 @@ namespace OurFinestTower.Tests
             menu.OpenFor(towerBase);
             yield return null;
             Assert.IsFalse(menu.IsManaging);
-            Assert.That(menu.Options.Select(o => o.name), Is.EquivalentTo(new[] { "Btn_Ballista", "Btn_Mystic" }));
+            Assert.That(menu.Options.Select(o => o.name), Is.EquivalentTo(new[] { "Btn_Ballista", "Btn_Fire", "Btn_Mystic" }));
             TestScreenshots.Capture("radial-build.png");
         }
     }

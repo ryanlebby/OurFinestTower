@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
@@ -20,7 +20,7 @@ namespace OurFinestTower.Tests
 
             var menu = Object.FindFirstObjectByType<RadialMenu>();
             Assert.IsNotNull(menu, "RadialMenu was not created");
-            Assert.That(menu.Options.Select(o => o.name), Is.EquivalentTo(new[] { "Btn_Ballista", "Btn_Mystic" }));
+            Assert.That(menu.Options.Select(o => o.name), Is.EquivalentTo(new[] { "Btn_Ballista", "Btn_Fire", "Btn_Mystic" }));
             Assert.IsFalse(menu.IsOpen);
 
             // Pick a base near the middle of the screen so the screenshot shows the ring.
