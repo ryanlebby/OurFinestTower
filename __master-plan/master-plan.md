@@ -1,9 +1,9 @@
 # Master plan
 
 ## Start here
-- Status: Six of the seven phases of [plans/game-depth.md](plans/game-depth.md) are done on `phased-game-depth`. The game now opens on a main menu with level select, has three towers that can be upgraded and sold, eight waves, pause and a speed button, and a second map (`Level_02`, "The River Bend") generated from a text layout by an editor script. 61 automated tests pass (39 edit-mode, 22 play-mode); the Windows build works.
-- Next action: Phase 7 of [plans/game-depth.md](plans/game-depth.md) (Opus): tune `Level_02`'s waves with the bot, add the last M-008 tests, then merge the branch into master.
-- Branch: `phased-game-depth` (master is still at 8393715; nothing merged yet)
+- Status: Two playable levels. The game opens on a main menu with level select and saved progress; three towers that can be upgraded and sold from a radial menu; eight waves per level; pause and a speed button; and maps that are generated from a text layout by an editor script. 81 automated tests pass (59 edit-mode, 22 play-mode); the Windows build plays menu -> level 1 -> level 2. The game-depth plan is finished and merged to master.
+- Next action: Waiting on the user's play-test of both levels. Nothing is in flight.
+- Branch: `master`
 - Build/test: Unity 6000.3.11f1; close the editor first (it locks the project). Tests: `bash tools/smoke-test.sh` runs the edit-mode tests, then the play-mode tests (30 s scene smoke test, defeat, waves/victory); about 3 min; exit 0 = all pass; prints each test's result; `summary.txt` and screenshots in `Logs/SmokeTest/`. Balance: `bash tools/balance-report.sh` (a bot plays the whole level at 2x speed, about 2 min, and writes `Logs/SmokeTest/balance.txt`; `BALANCE_LEVEL`, `BALANCE_BOT` and `BALANCE_SEEDS` choose the level, the bot and the runs). Windows build: `bash tools/build-windows.sh [output folder]` (default `Build/Windows/OurFinestTower.exe`, log `Logs/Build/unity.log`); build to a different folder when the user may have a player open, because overwriting a running one corrupts it. New map: `bash tools/build-level.sh <LevelName>` builds `Assets/Scenes/<name>.unity` from `Assets/Levels/<name>.json`.
 - Last updated: 2026-12-12
 
@@ -13,13 +13,13 @@
 ## Current items
 | ID | Type | Item | Status | Plan | Notes |
 |----|------|------|--------|------|-------|
-| M-013 | idea | Balance pass after human play-testing | in progress | [game-depth](plans/game-depth.md) | Level 1 was tuned in phase 4 (the bot wins 3/3 with 3-9 HP left); `Level_02`'s waves are still a first guess and are phase 7's job. Known: level 1 peaks in the middle - waves 3 to 5 do the damage and 6 to 8 cost nothing, because twelve maxed towers beat anything the board can field. Earlier notes: User feedback 2026-12-12: fine as a start, no difficulty complaint. Bot runs vary a lot (one setting gave an 8 HP win, a 1 HP win and a loss), so use 3+ runs per change. Current settings: bot wins 3/3 with 8-9 HP. Harder variant tried: wave 4 Blue 7-8, wave 5 Black 5 and Gold 3, starting gold 150 → mixed wins and losses with 0-4 HP. Starting gold 120 → bot loses. Levers: [economy.json](../Assets/Resources/Balance/economy.json), [Level_01.json](../Assets/Resources/Waves/Level_01.json) |
-| M-008 | idea | Add edit-mode/play-mode tests for core logic | in progress | [game-depth](plans/game-depth.md) | Phases 1 and 7. Candidates: hex grid math, ObjectPool, Tower targeting. Buff tests exist. Game code is its own assembly (`OurFinestTower.asmdef`); [Tests/EditMode/](../Assets/Tests/EditMode/) (WaveSet) and [Tests/PlayMode/](../Assets/Tests/PlayMode/) exist. Tower targeting, the tower catalog, upgrade/sell, the Fire tower, the level catalog, the menus and the generated levels are all covered now (61 tests). Still to cover in phase 7: hex grid math and ObjectPool/PoolList |
+| M-017 | idea | Level 1 peaks in its middle | todo | - | Waves 3 to 5 do the damage and the last three are a formality, because twelve maxed towers beat anything the level can field. Level 2 works around it with `enemyHealthScale`; level 1 could use the same, or fewer bases, or enemies that counter towers (armour, healing, speed) |
+| M-018 | idea | Generated maps are flat and have no roads | todo | - | The layout format carries no elevation and no road pieces, so `Level_02` is flatter and plainer than the hand-built `Level_01`. Adding height per cell and deriving road pieces from the path would close the gap |
+| M-019 | idea | A third level, and more to build | todo | - | Two levels and three towers is thin. Candidates: a slowing tower (the unused buff system is already there for it), targeting choices (first/strongest), and a level that uses the water and snow as more than decoration |
 
 ## Plans
 | Plan | Summary | Status |
 |------|---------|--------|
-| [game-depth.md](plans/game-depth.md) | Next stage in 7 phases: tower data, upgrade/sell, Fire tower, harder level 1, menus and level select, level builder and second map, balance and wrap-up | phases 1-6 done; phase 7 left |
 
 ## Decisions
 - 2026-12-12 Created `__master-plan/` as the single place for project planning; no earlier plan files existed.
@@ -35,8 +35,12 @@
 - 2026-12-12 The left tower panel is gone (the user's call); the radial menu on a base is the only way to build, and a small castle HP bar stays top-left.
 - 2026-12-12 Maps are described by a text layout (`Assets/Levels/<name>.json`) and generated into a scene by `LevelBuilder`; `Level_01` stays hand-built. Generated maps are flat and have no road pieces, which the format does not yet carry.
 - 2026-12-12 Everything in this stage runs on Opus and does not stop between phases (the user's instruction), and each phase ends with a full save-progress.
+- 2026-12-12 Difficulty is set per level by `enemyHealthScale` in levels.json, not by wave size: once the board is full of maxed towers, more units change nothing. It is flat over the first half of a level and ramps over the second.
+- 2026-12-12 The balance bot is not deterministic from run to run, even with a fixed seed. Judge a change on six runs, not three.
+- 2026-12-12 Build the player to a folder the user is not running from: overwriting a live player corrupts it mid-game.
 - 2026-12-12 Next stage is run as a phased plan ([plans/game-depth.md](plans/game-depth.md)) on branch `phased-game-depth`; new maps are generated into scene files from text layouts by an editor script.
 
 ## Open questions
-- Level 1's difficulty peaks in the middle: waves 3 to 5 are where the damage happens and the last three waves are a formality once the board is full of maxed towers. Making the late waves bigger did not help. Fixing it properly means fewer tower bases, or enemies that counter towers (armour, speed, healing) - a design decision for the user.
+- How hard should the levels be? The bot wins level 1 six times out of six and level 2 three times out of three with 1 to 5 HP left, but a person plays worse than the bot. This needs a play-test, not another bot run.
+- Level 1 still peaks in its middle (M-017). Worth fixing, or is the shape fine?
 - Target platforms beyond Windows desktop? (Affects build settings and input; not blocking.)
