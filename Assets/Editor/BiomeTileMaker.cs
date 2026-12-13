@@ -26,7 +26,11 @@ public static class BiomeTileMaker
     const string TemplatePrefab = TileFolder + "Prefab_MapTile_Grass.prefab";
     const int Size = 512;
 
-    class Biome
+    /// <summary>
+    /// A tile's colour table. Public because it is also what <see cref="MosaicMaker"/> fills in,
+    /// one entry per colour in a picture: a new tile is a table entry and nothing else.
+    /// </summary>
+    public class Biome
     {
         public string Name;
         public Color Ground;        // the top face
@@ -139,6 +143,28 @@ public static class BiomeTileMaker
         AssetDatabase.Refresh();
         Debug.Log("[BiomeTileMaker] done: " + Biomes.Length + " biomes");
         Quit(0);
+    }
+
+    /// <summary>
+    /// Paints one tile into a folder of its own and hands back its material, with no prefab and no
+    /// road or cliff variant. A map tile needs a prefab because a level places it; a mosaic tile is
+    /// only ever a colour put on a renderer.
+    /// </summary>
+    public static Material PaintInto(Mesh mesh, Biome biome, string folder)
+    {
+        string texturePath = folder + "Img_" + biome.Name + ".png";
+        File.WriteAllBytes(texturePath, Paint(mesh, biome).EncodeToPNG());
+        AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceUpdate);
+
+        string materialPath = folder + "Mat_" + biome.Name + ".mat";
+        AssetDatabase.DeleteAsset(materialPath);
+        AssetDatabase.CopyAsset(TemplateMaterial, materialPath);
+        AssetDatabase.ImportAsset(materialPath, ImportAssetOptions.ForceUpdate);
+
+        var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        material.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+        EditorUtility.SetDirty(material);
+        return material;
     }
 
     /// <summary>Paints one tile's atlas and saves its material and prefab.</summary>

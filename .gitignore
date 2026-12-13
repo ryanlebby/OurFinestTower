@@ -38,3 +38,8 @@ sysinfo.txt
 # Builds
 *.apk
 *.unitypackage
+
+# Tiles painted for one picture by MosaicMaker. Thrown away and repainted on every run, and no
+# saved scene refers to them.
+/Assets/Prefabs 2.0/Map Stuff/Tiles/Mosaic/
+/Assets/Prefabs 2.0/Map Stuff/Tiles/Mosaic.meta
