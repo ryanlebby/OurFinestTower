@@ -107,20 +107,28 @@ public static class MosaicMaker
 
         var palette = Quantise(cells, wanted);
 
-        // Paint, photograph, correct, and again: each pass drags the paint towards the colour the
-        // tile should have come out as. Two passes is where it stops moving much.
+        // A first palette, painted and photographed to find out what these tiles can and cannot
+        // reach. Nothing is matched against it: it is a probe.
         var materials = Paint(mesh, palette, name);
         var rendered = Measure(mesh, materials, palette.Length, name + "-palette-0");
-        Debug.Log("[MosaicMaker] pass 0 is " + Fit(cells, rendered).ToString("0.0") + " off, of 255");
 
+        Color floor, ceiling;
+        Reach(palette, rendered, out floor, out ceiling);
+        Debug.Log("[MosaicMaker] the tiles reach " + Bytes(floor) + " to " + Bytes(ceiling) + " of 255");
+        Compress(cells, floor, ceiling);
+
+        // Now a palette for the picture as the tiles can tell it, and two passes of paint,
+        // photograph and correct to land each colour where it was asked for.
+        palette = Quantise(cells, wanted);
         for (int pass = 1; pass <= 2; pass++)
         {
-            for (int i = 0; i < palette.Length; i++)
-                palette[i] = Correct(palette[i], rendered[i], Target(cells, rendered, i));
-
             materials = Paint(mesh, palette, name);
             rendered = Measure(mesh, materials, palette.Length, name + "-palette-" + pass);
             Debug.Log("[MosaicMaker] pass " + pass + " is " + Fit(cells, rendered).ToString("0.0") + " off, of 255");
+
+            if (pass < 2)
+                for (int i = 0; i < palette.Length; i++)
+                    palette[i] = Correct(palette[i], rendered[i], Target(cells, rendered, i));
         }
 
         var chosen = Assign(cells, rendered, across, down, dither);
@@ -455,6 +463,60 @@ public static class MosaicMaker
     static float Safe(float wanted, float was)
     {
         return was < 0.01f ? 1f : wanted / was;
+    }
+
+    /// <summary>
+    /// The darkest and the lightest a tile can be, read off the palette that has just been painted
+    /// and photographed: fit a straight line through what each colour was painted and what it came
+    /// out as, then ask that line what paint 0 and paint 1 would give.
+    ///
+    /// There is a real ceiling and a real floor. A hexagon carries a black line round its rim and
+    /// a gap to the tile next door, and both are inside the area one cell is read over, so a tile
+    /// painted pure white measures about 210 of 255 and never more. A bright photograph has a
+    /// third of its cells above that, and if they are matched as they are, every one of them picks
+    /// the same pale tile: faces, white hair and a white house all come out as one cream mass.
+    /// </summary>
+    static void Reach(Color[] paint, Color[] rendered, out Color floor, out Color ceiling)
+    {
+        floor = Color.black;
+        ceiling = Color.white;
+
+        for (int c = 0; c < 3; c++)
+        {
+            float n = paint.Length, sx = 0f, sy = 0f, sxx = 0f, sxy = 0f;
+            for (int i = 0; i < paint.Length; i++)
+            {
+                float x = paint[i][c], y = rendered[i][c];
+                sx += x; sy += y; sxx += x * x; sxy += x * y;
+            }
+
+            float spread = n * sxx - sx * sx;
+            float slope = Mathf.Abs(spread) < 0.0001f ? 0.7f : (n * sxy - sx * sy) / spread;
+            float lift = (sy - slope * sx) / n;
+
+            floor[c] = Mathf.Clamp(lift, 0f, 0.4f);
+            ceiling[c] = Mathf.Clamp(slope + lift, floor[c] + 0.25f, 1f);
+        }
+    }
+
+    /// <summary>
+    /// Fits the picture into the range the tiles can reach. The mosaic loses the top and the
+    /// bottom of the scale either way; this spends what is left on telling one thing from another,
+    /// instead of on a white that no tile can be.
+    /// </summary>
+    static void Compress(Color[] cells, Color floor, Color ceiling)
+    {
+        for (int i = 0; i < cells.Length; i++)
+            cells[i] = new Color(
+                floor.r + cells[i].r * (ceiling.r - floor.r),
+                floor.g + cells[i].g * (ceiling.g - floor.g),
+                floor.b + cells[i].b * (ceiling.b - floor.b));
+    }
+
+    static string Bytes(Color colour)
+    {
+        return Mathf.RoundToInt(colour.r * 255f) + "," + Mathf.RoundToInt(colour.g * 255f)
+               + "," + Mathf.RoundToInt(colour.b * 255f);
     }
 
     /// <summary>
