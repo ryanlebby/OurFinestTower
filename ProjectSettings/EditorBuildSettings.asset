@@ -17,5 +17,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Level_03.unity
     guid: 240390713853dcc4c9d0350f5ccec493
+  - enabled: 1
+    path: Assets/Scenes/Mosaic_bench.unity
+    guid: c619ebcb954b2774cbc142869f41cef8
+  - enabled: 1
+    path: Assets/Scenes/Mosaic_chilie.unity
+    guid: 74a5b8bad5462974cb0583a7ca262e9a
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -39,7 +40,11 @@ using UnityEngine.SceneManagement;
 public static class MosaicMaker
 {
     const string TileFolder = "Assets/Prefabs 2.0/Map Stuff/Tiles/";
-    const string MosaicFolder = TileFolder + "Mosaic/";
+
+    // One folder per picture, under Assets rather than beside the map tiles: a mosaic that has
+    // been saved as a scene owns its tiles, and they have to stay where the scene can find them.
+    const string MosaicRoot = "Assets/Mosaics/";
+    static string MosaicFolder = MosaicRoot;
     const string MeshAsset = TileFolder + "Fbx_MapTile.fbx";
     const string TemplatePrefab = TileFolder + "Prefab_MapTile_Grass.prefab";
     const string Out = "Logs/Art/";
@@ -56,6 +61,8 @@ public static class MosaicMaker
         int wanted = (int)Number(Arg("-mosaicColours", "20"));
         float dither = Number(Arg("-mosaicDither", "0.75"));
         string name = Arg("-mosaicName", "mosaic");
+        bool asScene = Arg("-mosaicScene", "false") == "true";
+        MosaicFolder = MosaicRoot + name + "/";
 
         if (string.IsNullOrEmpty(path) || !File.Exists(path))
         {
@@ -134,6 +141,9 @@ public static class MosaicMaker
         var chosen = Assign(cells, rendered, across, down, dither);
         Build(mesh, materials, chosen, across, down);
         Shoot(across, down, Out + name + ".png");
+
+        if (asScene)
+            SaveAsScene(name, across, down, chosen, materials);
 
         Debug.Log("[MosaicMaker] done: " + name + ".png, " + palette.Length + " tiles painted");
         Quit(0);
@@ -630,6 +640,89 @@ public static class MosaicMaker
         Directory.CreateDirectory(Out);
         File.WriteAllBytes(path, Capture(camera, width, height).EncodeToPNG());
         Debug.Log("[MosaicMaker] wrote " + path + " at " + width + " by " + height);
+    }
+
+    /// <summary>
+    /// Keeps the field as a scene of its own that the game can load, with a camera that can be
+    /// flown around it, and puts that scene in the build so the player has it.
+    ///
+    /// The light is left pointing straight down, as it was for the shot. Angling it would look
+    /// better on the sides of the tiles and would quietly undo the calibration: every colour in
+    /// the picture was matched against a top face lit from directly above.
+    /// </summary>
+    static void SaveAsScene(string name, int across, int down, int[] chosen, Material[] palette)
+    {
+        foreach (var camera in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            UnityEngine.Object.DestroyImmediate(camera.gameObject);
+
+        // The field that was photographed is thrown away and kept as data instead: one byte a
+        // cell, and a script that puts it together when the scene opens.
+        var field = GameObject.Find("Mosaic");
+        if (field != null)
+            UnityEngine.Object.DestroyImmediate(field);
+
+        var cells = new byte[chosen.Length];
+        for (int i = 0; i < chosen.Length; i++)
+            cells[i] = (byte)Mathf.Clamp(chosen[i], 0, 255);
+
+        string cellPath = MosaicFolder + "cells.bytes";
+        File.WriteAllBytes(cellPath, cells);
+        AssetDatabase.ImportAsset(cellPath, ImportAssetOptions.ForceUpdate);
+
+        // Where the tile's mesh sits inside its prefab - the prefab is scaled to 0.95 so that the
+        // hexagons do not touch, and the mosaic has to keep that or the black lines close up.
+        var template = AssetDatabase.LoadAssetAtPath<GameObject>(TemplatePrefab);
+        var sample = (GameObject)UnityEngine.Object.Instantiate(template);
+        sample.transform.position = Vector3.zero;
+        sample.transform.rotation = Quaternion.identity;
+        var filter = sample.GetComponentInChildren<MeshFilter>();
+
+        var holder = new GameObject("Mosaic");
+        var made = holder.AddComponent<MosaicField>();
+        made.Across = across;
+        made.Down = down;
+        made.ColumnStep = ColumnStep;
+        made.RowStep = RowStep;
+        made.Tile = filter.sharedMesh;
+        made.TileOffset = filter.transform.position;
+        made.TileScale = filter.transform.lossyScale;
+        made.Palette = palette;
+        made.Cells = AssetDatabase.LoadAssetAtPath<TextAsset>(cellPath);
+        UnityEngine.Object.DestroyImmediate(sample);
+
+        float worldWidth = across * ColumnStep;
+        float worldHeight = down * 2f * RowStep;
+        var middle = new Vector3(worldWidth * 0.5f - ColumnStep * 0.5f, 0f, worldHeight * 0.5f - RowStep);
+
+        var eye = new GameObject("Main Camera");
+        eye.tag = "MainCamera";
+        var view = eye.AddComponent<Camera>();
+        view.clearFlags = CameraClearFlags.SolidColor;
+        view.backgroundColor = new Color(0.07f, 0.08f, 0.10f);
+        view.farClipPlane = 600f;
+
+        var flyer = eye.AddComponent<MosaicViewer>();
+        flyer.Centre = middle;
+        flyer.Reach = Mathf.Max(worldWidth, worldHeight);
+        // Far enough back that the whole picture is in frame when it opens, then it is theirs.
+        flyer.Distance = Mathf.Max(worldWidth, worldHeight) * 1.15f;
+        flyer.Pitch = 62f;
+
+        string path = "Assets/Scenes/Mosaic_" + name + ".unity";
+        EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), path);
+        AddToBuild(path);
+        Debug.Log("[MosaicMaker] saved " + path + " and put it in the build");
+    }
+
+    /// <summary>Adds a scene to the build settings, after the ones already there.</summary>
+    static void AddToBuild(string path)
+    {
+        var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+        if (scenes.Any(s => s.path == path))
+            return;
+
+        scenes.Add(new EditorBuildSettingsScene(path, true));
+        EditorBuildSettings.scenes = scenes.ToArray();
     }
 
     /// <summary>

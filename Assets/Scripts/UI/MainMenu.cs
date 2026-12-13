@@ -60,6 +60,11 @@ public class MainMenu : MonoBehaviour
         UIBuilder.AddText(canvas.transform, "OUR FINEST TOWER", 52, Gold, new Vector2(0, 150), outline: true);
         UIBuilder.AddText(canvas.transform, "Hold the road. Hold the keep.", 18, Color.white, new Vector2(0, 112));
 
+        // Enough rows for the levels, any mosaics, and Quit under them. Tight enough that they
+        // all fit the screen, which is why the spacing gives way as rows are added.
+        int rows = Catalog.Count + MosaicScenes().Count;
+        float spacing = Mathf.Min(72f, 360f / (rows + 1));
+
         LevelButtons = new Button[Catalog.Count];
         for (int i = 0; i < Catalog.Count; i++)
         {
@@ -68,7 +73,7 @@ public class MainMenu : MonoBehaviour
             string label = unlocked ? level.title : "Locked";
 
             var button = UIBuilder.AddButton(canvas.transform, label, new Vector2(300, 46),
-                new Vector2(0, 40 - i * 72), unlocked ? ButtonColor : LockedColor);
+                new Vector2(0, 40 - i * spacing), unlocked ? ButtonColor : LockedColor);
             button.name = "Btn_Level_" + level.id;
             button.interactable = unlocked;
 
@@ -87,10 +92,53 @@ public class MainMenu : MonoBehaviour
             LevelButtons[i] = button;
         }
 
+        AddGalleryButtons(canvas, Catalog.Count, spacing);
+
         QuitButton = UIBuilder.AddButton(canvas.transform, "Quit", new Vector2(120, 34),
-            new Vector2(0, 40 - Catalog.Count * 72 - 16), new Color(0.3f, 0.2f, 0.2f, 0.95f));
+            new Vector2(0, 40 - rows * spacing - 16), new Color(0.3f, 0.2f, 0.2f, 0.95f));
         QuitButton.name = "Btn_Quit";
         QuitButton.onClick.AddListener(Quit);
+    }
+
+    /// <summary>
+    /// A button for each mosaic in the build: a picture built out of map tiles, which is not a
+    /// level and never goes in the catalog, so the menu finds them by looking at the build itself.
+    /// A player with no mosaics in it shows no gallery and is none the wiser.
+    /// </summary>
+    void AddGalleryButtons(Canvas canvas, int from, float spacing)
+    {
+        int added = 0;
+        foreach (var scene in MosaicScenes())
+        {
+            string title = scene.Substring("Mosaic_".Length).Replace('-', ' ').Replace('_', ' ');
+            var button = UIBuilder.AddButton(canvas.transform, "Mosaic: " + title, new Vector2(300, 46),
+                new Vector2(0, 40 - (from + added) * spacing), new Color(0.24f, 0.22f, 0.30f, 0.95f));
+            button.name = "Btn_" + scene;
+
+            var caption = UIBuilder.AddText(button.transform, "A picture made of map tiles. WASD, Q/E, Esc to come back",
+                12, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -34));
+            caption.rectTransform.sizeDelta = new Vector2(320, 16);
+
+            string load = scene;
+            button.onClick.AddListener(() => SceneManager.LoadScene(load));
+            added++;
+        }
+    }
+
+    /// <summary>The Mosaic_* scenes in the build, in build order.</summary>
+    public static System.Collections.Generic.List<string> MosaicScenes()
+    {
+        var found = new System.Collections.Generic.List<string>();
+        for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+        {
+            string scene = System.IO.Path.GetFileNameWithoutExtension(
+                SceneUtility.GetScenePathByBuildIndex(i));
+
+            if (scene.StartsWith("Mosaic_"))
+                found.Add(scene);
+        }
+
+        return found;
     }
 
     string PreviousTitle(int index)
@@ -114,7 +162,10 @@ public class MainMenu : MonoBehaviour
         var scaler = go.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(800, 600);
-        scaler.matchWidthOrHeight = 0f;
+        // Matched to the height, not the width. The menu is a vertical list, and matching the
+        // width meant that on a 16:9 screen the reference 600 became an effective 450 and the
+        // Quit button sat below the bottom edge, unreachable.
+        scaler.matchWidthOrHeight = 1f;
         return canvas;
     }
 }

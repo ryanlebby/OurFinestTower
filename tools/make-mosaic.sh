@@ -5,7 +5,7 @@
 #   tools/make-mosaic.sh <image> [cells across] [colours] [name]
 #
 # Output: Logs/Art/<name>.png (the picture) and Logs/Art/<name>-palette.png (the tiles it used).
-# The painted tiles themselves land in Assets/Prefabs 2.0/Map Stuff/Tiles/Mosaic/.
+# The painted tiles themselves land in Assets/Mosaics/<name>/.
 set -u
 cd "$(dirname "$0")/.."
 UNITY="${UNITY:-C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor/Unity.exe}"
@@ -14,6 +14,7 @@ IMAGE="${1:?usage: tools/make-mosaic.sh <image> [cells across] [colours] [name]}
 ACROSS="${2:-60}"
 COLOURS="${3:-20}"
 NAME="${4:-mosaic}"
+SCENE="${MOSAIC_SCENE:-false}"   # true also saves Assets/Scenes/Mosaic_<name>.unity and puts it in the build
 DITHER="${MOSAIC_DITHER:-0.75}"
 PUNCH="${MOSAIC_PUNCH:-0.5}"
 
@@ -26,7 +27,7 @@ mkdir -p Logs/Art
 "$UNITY" -batchmode -quit -projectPath "$(pwd -W 2>/dev/null || pwd)" \
   -executeMethod MosaicMaker.Make \
   -mosaicImage "$IMAGE_WIN" -mosaicWidth "$ACROSS" -mosaicColours "$COLOURS" \
-  -mosaicDither "$DITHER" -mosaicPunch "$PUNCH" -mosaicName "$NAME" \
+  -mosaicDither "$DITHER" -mosaicPunch "$PUNCH" -mosaicName "$NAME" -mosaicScene "$SCENE" \
   -logFile Logs/Art/mosaic.log
 code=$?
 
