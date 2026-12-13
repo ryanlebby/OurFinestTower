@@ -15,6 +15,7 @@ ACROSS="${2:-60}"
 COLOURS="${3:-20}"
 NAME="${4:-mosaic}"
 DITHER="${MOSAIC_DITHER:-0.75}"
+PUNCH="${MOSAIC_PUNCH:-0.5}"
 
 # Unity wants a Windows path for a file outside the project. Two steps on purpose: folded into
 # one, the && and || bind so that the file name is left off the end.
@@ -25,7 +26,7 @@ mkdir -p Logs/Art
 "$UNITY" -batchmode -quit -projectPath "$(pwd -W 2>/dev/null || pwd)" \
   -executeMethod MosaicMaker.Make \
   -mosaicImage "$IMAGE_WIN" -mosaicWidth "$ACROSS" -mosaicColours "$COLOURS" \
-  -mosaicDither "$DITHER" -mosaicName "$NAME" \
+  -mosaicDither "$DITHER" -mosaicPunch "$PUNCH" -mosaicName "$NAME" \
   -logFile Logs/Art/mosaic.log
 code=$?
 

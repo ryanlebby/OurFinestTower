@@ -101,6 +101,7 @@ public static class MosaicMaker
         Wipe();
 
         var cells = Sample(source, across, down);
+        Punch(cells, Number(Arg("-mosaicPunch", "0.5")));
         Debug.Log("[MosaicMaker] " + path + " is " + source.width + " by " + source.height
                   + ", laid out as " + across + " by " + down + " = " + (across * down) + " tiles");
 
@@ -169,6 +170,59 @@ public static class MosaicMaker
         }
 
         return cells;
+    }
+
+    /// <summary>
+    /// Opens the picture out before it is quantised: each channel stretched so that its darkest
+    /// and lightest few cells land near black and white, and the colour pushed a little further
+    /// from grey.
+    ///
+    /// Not a filter for the sake of one. A tile carries a black line round its rim and a gap to
+    /// its neighbour, so a mosaic always reads darker and flatter than what it was made from; an
+    /// indoor photograph that was already dim comes out as one brown mass. Lifting the picture
+    /// first is what buys back the difference between a cat and the couch it is lying on.
+    /// Strength 0 leaves the picture exactly as it came.
+    /// </summary>
+    static void Punch(Color[] cells, float strength)
+    {
+        if (strength <= 0f)
+            return;
+
+        var channels = new float[3][];
+        for (int c = 0; c < 3; c++)
+        {
+            channels[c] = new float[cells.Length];
+            for (int i = 0; i < cells.Length; i++)
+                channels[c][i] = cells[i][c];
+
+            Array.Sort(channels[c]);
+        }
+
+        // The ends of each channel, a fiftieth in from either end so one blown highlight or one
+        // black corner cannot set the whole scale.
+        var low = new float[3];
+        var high = new float[3];
+        for (int c = 0; c < 3; c++)
+        {
+            low[c] = channels[c][Mathf.Clamp(cells.Length / 50, 0, cells.Length - 1)];
+            high[c] = channels[c][Mathf.Clamp(cells.Length - 1 - cells.Length / 50, 0, cells.Length - 1)];
+        }
+
+        for (int i = 0; i < cells.Length; i++)
+        {
+            var was = cells[i];
+            var stretched = was;
+            for (int c = 0; c < 3; c++)
+                if (high[c] - low[c] > 0.02f)
+                    stretched[c] = Mathf.Clamp01((was[c] - low[c]) / (high[c] - low[c]));
+
+            var opened = Color.Lerp(was, stretched, strength);
+            float grey = opened.r * 0.299f + opened.g * 0.587f + opened.b * 0.114f;
+            cells[i] = new Color(
+                Mathf.Clamp01(Mathf.Lerp(grey, opened.r, 1f + 0.4f * strength)),
+                Mathf.Clamp01(Mathf.Lerp(grey, opened.g, 1f + 0.4f * strength)),
+                Mathf.Clamp01(Mathf.Lerp(grey, opened.b, 1f + 0.4f * strength)));
+        }
     }
 
     /// <summary>
