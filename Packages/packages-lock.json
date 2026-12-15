@@ -1,11 +1,11 @@
 {
   "dependencies": {
     "com.ryanlebby.lowpolyart": {
-      "version": "https://github.com/ryanlebby/unity-lowpoly-art.git#v1.0.0",
+      "version": "https://github.com/ryanlebby/unity-lowpoly-art.git#v1.0.1",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "3dffe4606220211339b3e42f1519deb3c980339c"
+      "hash": "90fd1aa25640f82082fe52752db7a55c42ea8919"
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",

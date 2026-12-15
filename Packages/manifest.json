@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "com.ryanlebby.lowpolyart": "https://github.com/ryanlebby/unity-lowpoly-art.git#v1.0.0",
+    "com.ryanlebby.lowpolyart": "https://github.com/ryanlebby/unity-lowpoly-art.git#v1.0.1",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.2d.tilemap": "1.0.0",
     "com.unity.ai.navigation": "2.0.11",
