@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using LowPolyArt;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -666,21 +667,7 @@ public static class TileSheetRenderer
 
     static void Shoot(Camera camera, string path, int width, int height)
     {
-        var target = new RenderTexture(width, height, 24);
-        var was = camera.targetTexture;
-        camera.targetTexture = target;
-        camera.Render();
-
-        RenderTexture.active = target;
-        var shot = new Texture2D(width, height, TextureFormat.RGB24, false);
-        shot.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-        shot.Apply();
-
-        File.WriteAllBytes(path, shot.EncodeToPNG());
-
-        RenderTexture.active = null;
-        camera.targetTexture = was;
-        Object.DestroyImmediate(target);
+        ArtCapture.SavePng(camera, path, width, height);
         Debug.Log("[TileSheet] wrote " + path);
     }
 }

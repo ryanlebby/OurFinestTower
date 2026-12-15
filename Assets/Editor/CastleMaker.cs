@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using LowPolyArt;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
@@ -76,7 +77,7 @@ public static class CastleMaker
         AssetDatabase.AddObjectToAsset(shell, mesh);
 
         var material = LowPoly.Palette(Folder + "Img_Castle_Palette.png", Folder + "Mat_Castle.mat",
-                                       TemplateMaterial, Palette, Swatches);
+                                       Palette, Swatches, TemplateMaterial);
         var outline = LowPoly.OutlineMaterial(Folder + "Mat_Doodad_Outline.mat");
 
         var castle = new GameObject("Prefab_Castle_Hex");

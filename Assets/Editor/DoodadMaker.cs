@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LowPolyArt;
 using UnityEditor;
 using UnityEngine;
 
@@ -42,7 +43,7 @@ public static class DoodadMaker
     public static void MakeAll()
     {
         System.IO.Directory.CreateDirectory(Folder);
-        var material = LowPoly.Palette(PalettePath, MaterialPath, TemplateMaterial, Palette, Swatches);
+        var material = LowPoly.Palette(PalettePath, MaterialPath, Palette, Swatches, TemplateMaterial);
         var outline = LowPoly.OutlineMaterial(Folder + "Mat_Doodad_Outline.mat");
 
         Build("Cacti", material, outline, Cacti);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using LowPolyArt;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -406,7 +407,7 @@ public static class MosaicMaker
         var camera = Overhead((count * 3f - 1f) * ColumnStep * 0.5f, 2.5f * RowStep,
                               worldWidth, worldHeight);
 
-        var shot = Capture(camera, Mathf.RoundToInt(worldWidth * Scale), Mathf.RoundToInt(worldHeight * Scale));
+        var shot = ArtCapture.Render(camera, Mathf.RoundToInt(worldWidth * Scale), Mathf.RoundToInt(worldHeight * Scale));
         File.WriteAllBytes(Out + shotName + ".png", shot.EncodeToPNG());
 
         var measured = new Color[count];
@@ -638,7 +639,7 @@ public static class MosaicMaker
         int height = Mathf.RoundToInt(width * worldHeight / worldWidth);
 
         Directory.CreateDirectory(Out);
-        File.WriteAllBytes(path, Capture(camera, width, height).EncodeToPNG());
+        File.WriteAllBytes(path, ArtCapture.Render(camera, width, height).EncodeToPNG());
         Debug.Log("[MosaicMaker] wrote " + path + " at " + width + " by " + height);
     }
 
@@ -760,23 +761,6 @@ public static class MosaicMaker
         camera.nearClipPlane = 1f;
         camera.farClipPlane = 100f;
         return camera;
-    }
-
-    static Texture2D Capture(Camera camera, int width, int height)
-    {
-        var target = new RenderTexture(width, height, 24);
-        camera.targetTexture = target;
-        camera.Render();
-
-        RenderTexture.active = target;
-        var shot = new Texture2D(width, height, TextureFormat.RGB24, false);
-        shot.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-        shot.Apply();
-
-        RenderTexture.active = null;
-        camera.targetTexture = null;
-        UnityEngine.Object.DestroyImmediate(target);
-        return shot;
     }
 
     // ------------------------------------------------------------------ odds and ends

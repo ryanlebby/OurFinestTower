@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LowPolyArt;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
@@ -54,7 +55,7 @@ public static class TowerMaker
         shells.Clear();
 
         material = LowPoly.Palette(Folder + "Img_Tower_Palette.png", Folder + "Mat_Towers.mat",
-                                   TemplateMaterial, Palette, Swatches);
+                                   Palette, Swatches, TemplateMaterial);
         outline = LowPoly.OutlineMaterial("Assets/Prefabs 2.0/Map Stuff/Decorations/Generated/Mat_Doodad_Outline.mat");
 
         // The projectiles first: the towers are pointed at them as they are built.
